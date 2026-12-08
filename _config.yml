@@ -67,4 +67,11 @@ search:
   field: post
   content: true
 
+markdown:
+  plugins:
+    - name: markdown-it-texmath
+      options:
+        engine: katex
+        delimiters: dollars
+
 theme: butterfly

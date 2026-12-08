@@ -156,10 +156,12 @@ aside:
     last_push_date: true
     sort_order:
 
-katex:
-  enable: true
+math:
+  use: katex
   per_page: false
   hide_scrollbar: true
+  katex:
+    copy_tex: true
 
 wordcount:
   enable: true
@@ -167,10 +169,12 @@ wordcount:
   min2read: true
   total_wordcount: true
 
-local_search:
-  enable: true
-  preload: false
-  CDN:
+search:
+  use: local_search
+  local_search:
+    preload: false
+    top_n_per_article: 1
+    unescape: false
 
 busuanzi:
   site_uv: true
