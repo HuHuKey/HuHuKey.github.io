@@ -25,20 +25,20 @@ social:
   fab fa-github: https://github.com/HuHuKey || GitHub || '#82a6d8'
   fas fa-envelope: mailto:1115152676@qq.com || Email || '#e2b86b'
 
-favicon: https://avatars.githubusercontent.com/u/150658820?v=4
+favicon: /img/avatar.jpg
 avatar:
-  img: https://avatars.githubusercontent.com/u/150658820?v=4
+  img: /img/avatar.jpg
   effect: false
 
 disable_top_img: false
-index_img: /img/hero-banner.svg
-default_top_img: /img/hero-banner.svg
-archive_img: /img/hero-banner.svg
-tag_img: /img/hero-banner.svg
-category_img: /img/hero-banner.svg
+index_img: /img/banner.webp
+default_top_img: /img/banner.webp
+archive_img: /img/banner.webp
+tag_img: /img/banner.webp
+category_img: /img/banner.webp
 error_img:
-  flink: /img/hero-banner.svg
-  post_page: /img/hero-banner.svg
+  flink: /img/banner.webp
+  post_page: /img/banner.webp
 
 cover:
   index_enable: true
@@ -46,7 +46,7 @@ cover:
   archives_enable: true
   position: both
   default_cover:
-    - /img/hero-banner.svg
+    - /img/banner.webp
 
 subtitle:
   enable: true

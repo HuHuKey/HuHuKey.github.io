@@ -37,9 +37,9 @@ body {
               #0E131C;
 }
 
-/* Automatically prefer hero-banner.jpg when uploaded, gracefully falling back to hero-banner.svg */
+/* Prefer uploaded banner.webp, gracefully falling back to hero-banner.svg */
 #page-header.full_page {
-  background-image: url('/img/hero-banner.jpg'), url('/img/hero-banner.svg') !important;
+  background-image: url('/img/banner.webp'), url('/img/hero-banner.svg') !important;
 }
 
 #page-header.full_page::before {
