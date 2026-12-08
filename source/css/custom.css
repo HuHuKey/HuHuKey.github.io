@@ -1,0 +1,164 @@
+/* ==========================================================
+   HuHuKey Custom Quiet Twilight & Brass Study Theme Styling
+   ========================================================== */
+
+:root {
+  --global-font-size: 15px;
+  --font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --code-font: "JetBrains Mono", Consolas, Menlo, monospace;
+  --hk-accent: #5B7DB1;
+  --hk-gold: #D6A756;
+  --hk-glass-bg: rgba(255, 255, 255, 0.88);
+  --hk-glass-border: rgba(91, 125, 177, 0.14);
+}
+
+[data-theme="dark"] {
+  --hk-accent: #82A6D8;
+  --hk-gold: #E2B86B;
+  --hk-glass-bg: rgba(20, 25, 36, 0.84);
+  --hk-glass-border: rgba(130, 166, 216, 0.15);
+  --global-bg: #0E131C;
+  --card-bg: rgba(20, 25, 36, 0.86);
+}
+
+body {
+  font-family: var(--font-family);
+}
+
+#web_bg {
+  background: radial-gradient(circle at 12% 8%, rgba(91, 125, 177, 0.08), transparent 40%),
+              radial-gradient(circle at 88% 18%, rgba(214, 167, 86, 0.08), transparent 36%),
+              #F5F7FA;
+}
+
+[data-theme="dark"] #web_bg {
+  background: radial-gradient(circle at 14% 10%, rgba(71, 108, 162, 0.16), transparent 44%),
+              radial-gradient(circle at 86% 20%, rgba(214, 167, 86, 0.09), transparent 38%),
+              #0E131C;
+}
+
+/* Automatically prefer hero-banner.jpg when uploaded, gracefully falling back to hero-banner.svg */
+#page-header.full_page {
+  background-image: url('/img/hero-banner.jpg'), url('/img/hero-banner.svg') !important;
+}
+
+#page-header.full_page::before {
+  background-color: rgba(10, 16, 28, 0.28) !important;
+}
+
+#page-header.full_page #site-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-shadow: 0 6px 28px rgba(8, 12, 22, 0.52);
+}
+
+#page-header.full_page #site-subtitle {
+  font-family: var(--code-font);
+  font-size: 1.05rem;
+  color: rgba(241, 245, 249, 0.92);
+  letter-spacing: 0.02em;
+}
+
+#page-header.nav-fixed #nav {
+  background: var(--hk-glass-bg) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hk-glass-border);
+  box-shadow: 0 4px 20px rgba(10, 15, 28, 0.06);
+}
+
+#recent-posts .recent-post-item,
+#aside-content .card-widget,
+.layout > div:first-child:not(.recent-posts) {
+  background: var(--hk-glass-bg) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hk-glass-border);
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px rgba(10, 15, 28, 0.06) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+#recent-posts .recent-post-item:hover {
+  transform: translateY(-3px);
+  border-color: rgba(130, 166, 216, 0.36);
+  box-shadow: 0 14px 36px rgba(10, 15, 28, 0.14) !important;
+}
+
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.avatar-img {
+  overflow: visible !important;
+}
+
+.avatar-img img {
+  border-radius: 50%;
+  animation: avatarFloat 3.6s ease-in-out infinite;
+  box-shadow: 0 8px 22px rgba(10, 15, 28, 0.24);
+  transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+}
+
+.avatar-img img:hover {
+  animation-play-state: paused;
+  transform: translateY(-6px) scale(1.04) !important;
+  box-shadow: 0 14px 28px rgba(91, 125, 177, 0.32), 0 0 0 3px rgba(226, 184, 107, 0.35);
+}
+
+.research-radar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.radar-title {
+  font-size: 0.78rem;
+  font-family: var(--code-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hk-accent);
+  font-weight: 600;
+}
+
+.radar-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.radar-pills span {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(91, 125, 177, 0.12);
+  border: 1px solid rgba(91, 125, 177, 0.24);
+  color: inherit;
+  font-family: var(--code-font);
+}
+
+.radar-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--hk-accent) !important;
+}
+
+.radar-link:hover {
+  color: var(--hk-gold) !important;
+}
+
+code, pre {
+  font-family: var(--code-font) !important;
+}
+
+#footer {
+  background: linear-gradient(135deg, #0E1420 0%, #172336 55%, #111827 100%) !important;
+}
+
+#footer::before {
+  background-color: rgba(10, 14, 24, 0.35) !important;
+}
