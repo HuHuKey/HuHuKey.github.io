@@ -1,7 +1,7 @@
 /* HuHuKey Adaptive-FPS 3-Tier 7-Layer Parallax Hero Engine
  * - Starts at Tier 3 (Cinema) and requires 2 consecutive <40 FPS windows AFTER full page load before degrading
- * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer parallax
- * - Uses independent CSS `translate` so pointer parallax composes cleanly with CSS `@keyframes` idle motion
+ * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & scroll parallax
+ * - Uses independent CSS `translate` so pointer + scroll parallax compose cleanly with CSS `@keyframes` idle motion
  */
 (function () {
   "use strict";
@@ -88,7 +88,7 @@
     stage.setAttribute("aria-hidden", "true");
     stage.innerHTML = [
       '<div class="hk-stage-frame">',
-      '  <img class="hk-sky" src="' + ASSET_BASE + 'fast_sky.webp" alt="" decoding="async" fetchpriority="high">',
+      '  <img class="hk-sky" id="hk-layer-sky" src="' + ASSET_BASE + 'fast_sky.webp" alt="" decoding="async" fetchpriority="high">',
       '  <img class="hk-layer hk-idle-clouds" id="hk-layer-clouds" src="' + ASSET_BASE + 'fast_clouds.webp" alt="" decoding="async">',
       '  <img class="hk-layer hk-idle-far" id="hk-layer-farmt" src="' + ASSET_BASE + 'fast_farmt.webp" alt="" decoding="async">',
       '  <img class="hk-layer" id="hk-layer-cliff" src="' + ASSET_BASE + 'fast_cliff.webp" alt="" decoding="async">',
@@ -104,6 +104,7 @@
 
     header.insertBefore(stage, header.firstChild);
 
+    var layerSky = stage.querySelector("#hk-layer-sky");
     var layerClouds = stage.querySelector("#hk-layer-clouds");
     var layerFarMt = stage.querySelector("#hk-layer-farmt");
     var layerCliff = stage.querySelector("#hk-layer-cliff");
@@ -118,11 +119,13 @@
     var curX = 0;
     var curY = 0;
     var cachedHeaderHeight = header.offsetHeight || window.innerHeight;
+    var targetScroll = Math.max(0, Math.min(window.scrollY || 0, cachedHeaderHeight));
+    var curScroll = targetScroll;
     var isHeroVisible = true;
-    var pointerRafId = null;
+    var motionRafId = null;
     var monitorRafId = null;
     var warmupTimer = null;
-    var lastPointerDraw = 0;
+    var lastMotionDraw = 0;
     var destroyed = false;
 
     function applyTier(nextTier, persist) {
@@ -134,7 +137,7 @@
       if (persist) saveTier(currentTier);
     }
 
-    // Adaptive FPS Governor: waits until after page load + 2s warmup, requires 2 consecutive <40 FPS windows to step down
+    // Adaptive FPS Governor: waits until after page load + 2.2s warmup, requires 2 consecutive <40 FPS windows to step down
     var stableWindows = 0;
     var lowWindows = 0;
 
@@ -203,16 +206,41 @@
       }
     }
 
-    function wakePointerLoop() {
-      if (pointerRafId === null && !destroyed && !reducedMotion && isHeroVisible && !document.hidden) {
-        pointerRafId = requestAnimationFrame(stepPointer);
+    function wakeMotionLoop() {
+      if (motionRafId === null && !destroyed && !reducedMotion && isHeroVisible && !document.hidden) {
+        motionRafId = requestAnimationFrame(stepMotion);
       }
     }
 
-    function stopPointerLoop() {
-      if (pointerRafId !== null) {
-        cancelAnimationFrame(pointerRafId);
-        pointerRafId = null;
+    function stopMotionLoop() {
+      if (motionRafId !== null) {
+        cancelAnimationFrame(motionRafId);
+        motionRafId = null;
+      }
+    }
+
+    function setTranslate(el, x, y) {
+      if (!el) return;
+      el.style.translate = x.toFixed(1) + "px " + y.toFixed(1) + "px";
+    }
+
+    function renderLayers() {
+      var sy = curScroll;
+      setTranslate(layerSky, 0, sy * 0.38);
+      setTranslate(layerClouds, curX * 20, curY * 10 + sy * 0.34);
+      setTranslate(layerFarMt, curX * 14, curY * 7 + sy * 0.28);
+      setTranslate(layerBoy, -curX * 5.0, -curY * 2.5 + sy * 0.10);
+      setTranslate(layerNearTop, -curX * 24, -curY * 13 + sy * 0.03);
+      setTranslate(layerNearBot, -curX * 24, -curY * 13);
+
+      if (currentTier >= 2) {
+        setTranslate(layerCliff, curX * 9, curY * 4.5 + sy * 0.21);
+        setTranslate(layerRidge, -curX * 2.2, -curY * 1.2 + sy * 0.12);
+        setTranslate(layerBoyShadow, -curX * 3.5, -curY * 1.8 + sy * 0.11);
+      } else {
+        setTranslate(layerCliff, 0, sy * 0.21);
+        setTranslate(layerRidge, 0, sy * 0.12);
+        setTranslate(layerBoyShadow, 0, sy * 0.11);
       }
     }
 
@@ -223,10 +251,17 @@
         isHeroVisible = shouldRun;
         stage.classList.toggle("is-paused", !shouldRun);
         if (!shouldRun) {
-          stopPointerLoop();
+          stopMotionLoop();
           stopFpsGovernor();
         } else if (stableWindows < 3 && currentTier > 1) {
           warmupTimer = setTimeout(startFpsGovernor, 800);
+        }
+      }
+      if (shouldRun && !reducedMotion) {
+        var nextScroll = Math.max(0, Math.min(scrollY, cachedHeaderHeight));
+        if (Math.abs(nextScroll - targetScroll) > 0.25) {
+          targetScroll = nextScroll;
+          wakeMotionLoop();
         }
       }
     }
@@ -235,13 +270,13 @@
       if (!isHeroVisible) return;
       targetX = (e.clientX / window.innerWidth - 0.5) * 2;
       targetY = (e.clientY / window.innerHeight - 0.5) * 2;
-      wakePointerLoop();
+      wakeMotionLoop();
     }
 
     function onMouseLeave() {
       targetX = 0;
       targetY = 0;
-      wakePointerLoop();
+      wakeMotionLoop();
     }
 
     function onResize() {
@@ -249,41 +284,30 @@
       syncVisibility();
     }
 
-    function setTranslate(el, x, y) {
-      if (!el) return;
-      el.style.translate = x.toFixed(1) + "px " + y.toFixed(1) + "px";
-    }
-
-    function stepPointer(now) {
-      pointerRafId = null;
+    function stepMotion(now) {
+      motionRafId = null;
       if (destroyed || !isHeroVisible || document.hidden) return;
 
-      if (currentTier === 1 && now - lastPointerDraw < 32) {
-        pointerRafId = requestAnimationFrame(stepPointer);
+      if (currentTier === 1 && now - lastMotionDraw < 32) {
+        motionRafId = requestAnimationFrame(stepMotion);
         return;
       }
-      lastPointerDraw = now;
+      lastMotionDraw = now;
 
       curX += (targetX - curX) * 0.08;
       curY += (targetY - curY) * 0.08;
+      curScroll += (targetScroll - curScroll) * 0.35;
 
       var dx = Math.abs(targetX - curX);
       var dy = Math.abs(targetY - curY);
+      var ds = Math.abs(targetScroll - curScroll);
 
-      setTranslate(layerClouds, curX * 20, curY * 10);
-      setTranslate(layerFarMt, curX * 14, curY * 7);
-      setTranslate(layerBoy, -curX * 5.0, -curY * 2.5);
-      setTranslate(layerNearTop, -curX * 24, -curY * 13);
-      setTranslate(layerNearBot, -curX * 24, -curY * 13);
+      if (ds <= 0.3) curScroll = targetScroll;
 
-      if (currentTier >= 2) {
-        setTranslate(layerCliff, curX * 9, curY * 4.5);
-        setTranslate(layerRidge, -curX * 2.2, -curY * 1.2);
-        setTranslate(layerBoyShadow, -curX * 3.5, -curY * 1.8);
-      }
+      renderLayers();
 
-      if (dx > 0.002 || dy > 0.002) {
-        pointerRafId = requestAnimationFrame(stepPointer);
+      if (dx > 0.002 || dy > 0.002 || ds > 0.3) {
+        motionRafId = requestAnimationFrame(stepMotion);
       }
     }
 
@@ -308,13 +332,16 @@
     };
 
     syncVisibility();
+    if (!reducedMotion && curScroll > 0) {
+      renderLayers();
+    }
     if (currentTier > 1 && !reducedMotion) {
       warmupTimer = setTimeout(startFpsGovernor, 2200);
     }
 
     cleanupCurrent = function () {
       destroyed = true;
-      stopPointerLoop();
+      stopMotionLoop();
       stopFpsGovernor();
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseleave", onMouseLeave);
