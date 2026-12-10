@@ -1,0 +1,130 @@
+/* HuHuKey 7-Layer Optical Depth-of-Field Parallax Hero (Scoped strictly to homepage when assets exist) */
+#page-header.full_page.hk-parallax-active {
+  position: relative;
+  overflow: hidden;
+  background-image: none !important;
+  background-color: #1B4B8A !important;
+}
+
+#page-header.full_page.hk-parallax-active::before {
+  background-color: transparent !important;
+  opacity: 0 !important;
+}
+
+.hk-parallax-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  contain: strict;
+}
+
+.hk-parallax-stage.is-paused .hk-layer {
+  will-change: auto;
+}
+
+.hk-stage-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(100vh * 16 / 9));
+  height: max(100%, calc(100vw * 9 / 16));
+  transform: translate(-50%, -50%);
+}
+
+.hk-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+  contain: layout style paint;
+  backface-visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hk-layer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#hk-layer-sky        { z-index: 1; }
+#hk-layer-clouds     { z-index: 2; }
+#hk-layer-farmt      { z-index: 3; }
+#hk-layer-cliff      { z-index: 4; }
+
+#hk-tsparticles-far {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#hk-layer-ridge      { z-index: 6; }
+#hk-layer-boy-shadow { z-index: 7; mix-blend-mode: multiply; }
+#hk-layer-boy-glow   { z-index: 8; mix-blend-mode: screen; }
+#hk-layer-boy        { z-index: 9; }
+#hk-layer-near       { z-index: 12; }
+
+.hk-dof-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  pointer-events: none;
+  background: radial-gradient(ellipse 68% 62% at 50% 52%, transparent 48%, rgba(10, 22, 42, 0.22) 86%, rgba(8, 16, 32, 0.38) 100%);
+}
+
+#hk-tsparticles-near {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 14;
+  pointer-events: none;
+}
+
+/* Native Butterfly Hero Title & Controls Framing */
+#page-header.full_page.hk-parallax-active #nav {
+  z-index: 90;
+}
+
+#page-header.full_page.hk-parallax-active #site-info {
+  position: absolute;
+  top: 24%;
+  left: 0;
+  right: 0;
+  padding-left: clamp(0px, 12vw, 180px);
+  z-index: 10;
+  pointer-events: none;
+}
+
+#page-header.full_page.hk-parallax-active #site-title {
+  color: #F7FAFF;
+  text-shadow: 0 8px 32px rgba(15, 42, 86, 0.45);
+  letter-spacing: 0.06em;
+}
+
+#page-header.full_page.hk-parallax-active #site-subtitle {
+  color: #F0F6FF;
+  text-shadow: 0 2px 14px rgba(12, 36, 74, 0.58);
+}
+
+#page-header.full_page.hk-parallax-active #scroll-down {
+  z-index: 20;
+}
+
+@media (max-width: 768px) {
+  #page-header.full_page.hk-parallax-active #site-info {
+    top: 22%;
+    padding-left: 0;
+  }
+}
