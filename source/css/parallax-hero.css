@@ -1,7 +1,9 @@
-/* HuHuKey Zero-Idle-rAF 7-Layer Parallax Hero
- * - Instant sky base on first paint (zero flash of old banner.webp)
- * - Releases 100% of hero GPU compositor layers (display: none) once scrolled past hero
- * - Pure CSS compositor idle motion; on-demand pointer rAF auto-sleeps when settled
+/* HuHuKey Adaptive-FPS 4-Tier 7-Layer Parallax Hero
+ * - Tier 3 (Cinema): Full 7 layers + boy glow/shadow + optical vignette + 10 3D tumbling leaves + full parallax
+ * - Tier 2 (High):   Drops vignette + switches to 6 lightweight 2D leaves + full 7-layer parallax
+ * - Tier 1 (Lite):   Drops leaves + throttled 30Hz core parallax + CSS cloud drift
+ * - Tier 0 (Static): Zero animations / zero rAF, razor-sharp static 7-layer hero (0% CPU/GPU)
+ * - Auto-degrades whenever sustained FPS < 40; releases 100% GPU layers (display: none) when scrolled past hero
  */
 #page-header.full_page {
   background-color: #1B4B8A !important;
@@ -61,24 +63,6 @@
   user-select: none;
 }
 
-.hk-idle-clouds {
-  animation: hkCloudDrift 36s ease-in-out infinite alternate;
-}
-
-.hk-idle-near {
-  animation: hkGentleSway 14s ease-in-out infinite alternate;
-}
-
-@keyframes hkCloudDrift {
-  0%   { transform: translate3d(-18px, -2px, 0); }
-  100% { transform: translate3d(18px, 3px, 0); }
-}
-
-@keyframes hkGentleSway {
-  0%   { transform: translate3d(-6px, -3px, 0); }
-  100% { transform: translate3d(6px, 3px, 0); }
-}
-
 /* Tight-cropped layer bounding boxes (exact 16:9 normalized coordinates) */
 #hk-layer-clouds     { z-index: 2; left: 28.958%; top: 0%;      width: 71.042%; height: 49.383%; }
 #hk-layer-farmt      { z-index: 3; left: 0%;      top: 40.741%; width: 100%;    height: 59.259%; }
@@ -89,30 +73,97 @@
 #hk-layer-near-top   { z-index: 12; left: 0%;     top: 0%;      width: 52.0%;   height: 37.667%; }
 #hk-layer-near-bot   { z-index: 12; left: 0%;     top: 64.778%; width: 100%;    height: 35.222%; }
 
+/* Optical Vignette (Tier 3 Cinema only) */
+.hk-dof-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  pointer-events: none;
+  background: radial-gradient(ellipse 68% 62% at 50% 52%, transparent 50%, rgba(10, 22, 42, 0.22) 88%, rgba(8, 16, 32, 0.36) 100%);
+  display: none;
+}
+
+.hk-tier-3 .hk-dof-vignette {
+  display: block;
+}
+
+/* Pure CSS compositor idle motion (0 JS cost when pointer is stationary) */
+.hk-idle-clouds {
+  animation: hkCloudDrift 34s ease-in-out infinite alternate;
+}
+
+.hk-idle-near {
+  animation: hkGentleSway 13s ease-in-out infinite alternate;
+}
+
+@keyframes hkCloudDrift {
+  0%   { transform: translate3d(-20px, -2px, 0); }
+  100% { transform: translate3d(20px, 3px, 0); }
+}
+
+@keyframes hkGentleSway {
+  0%   { transform: translate3d(-7px, -3px, 0); }
+  100% { transform: translate3d(7px, 3px, 0); }
+}
+
+/* Dual-Depth Floating Leaves */
 .hk-leaf {
   position: absolute;
   left: -5%;
   pointer-events: none;
   user-select: none;
-  animation-name: hkLeafDrift;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
-.hk-leaf-far {
-  z-index: 5;
-  opacity: 0.72;
+.hk-leaf-far  { z-index: 5;  opacity: 0.72; }
+.hk-leaf-near { z-index: 14; opacity: 0.86; }
+
+/* Tier 3 (Cinema): Full 10 leaves with 3D tumbling */
+.hk-tier-3 .hk-leaf {
+  animation-name: hkLeafDrift3D;
 }
 
-.hk-leaf-near {
-  z-index: 14;
-  opacity: 0.85;
+@keyframes hkLeafDrift3D {
+  0%   { transform: translate3d(-4vw, -6vh, 0) rotate3d(1, 1, 0.4, 0deg); }
+  25%  { transform: translate3d(26vw, 14vh, 0) rotate3d(1, 0.5, 1, 110deg); }
+  50%  { transform: translate3d(55vw, 28vh, 0) rotate3d(0.4, 1, 1, 210deg); }
+  75%  { transform: translate3d(82vw, 44vh, 0) rotate3d(1, 1, 0.3, 310deg); }
+  100% { transform: translate3d(112vw, 62vh, 0) rotate3d(1, 0.6, 1, 420deg); }
 }
 
-@keyframes hkLeafDrift {
+/* Tier 2 (High): 6 lightweight 2D leaves (hides extra 4 leaves) */
+.hk-tier-2 .hk-leaf {
+  animation-name: hkLeafDrift2D;
+}
+
+.hk-tier-2 .hk-leaf-extra {
+  display: none !important;
+}
+
+@keyframes hkLeafDrift2D {
   0%   { transform: translate3d(-4vw, -6vh, 0) rotate(0deg); }
   50%  { transform: translate3d(54vw, 28vh, 0) rotate(185deg); }
   100% { transform: translate3d(112vw, 62vh, 0) rotate(370deg); }
+}
+
+/* Tier 1 (Lite): No leaves, no foreground idle sway (keeps cloud drift + throttled parallax) */
+.hk-tier-1 .hk-leaf {
+  display: none !important;
+}
+
+.hk-tier-1 .hk-idle-near {
+  animation: none !important;
+}
+
+/* Tier 0 (Static): Zero animations, 0% CPU/GPU */
+.hk-tier-0 .hk-leaf {
+  display: none !important;
+}
+
+.hk-tier-0 .hk-idle-clouds,
+.hk-tier-0 .hk-idle-near {
+  animation: none !important;
 }
 
 /* Native Butterfly Hero Title & Controls Framing */
@@ -153,6 +204,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hk-leaf, .hk-idle-clouds, .hk-idle-near { animation: none !important; }
-  .hk-leaf { display: none; }
+  .hk-leaf, .hk-dof-vignette { display: none !important; }
+  .hk-idle-clouds, .hk-idle-near { animation: none !important; }
 }
