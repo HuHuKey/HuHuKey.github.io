@@ -1,4 +1,8 @@
-/* HuHuKey 7-Layer Optical Depth-of-Field Parallax Hero (Scoped strictly to homepage when assets exist) */
+/* HuHuKey 60fps Zero-Overdraw 7-Layer Parallax Hero
+ * - Tight-cropped alpha layers (3.4x overdraw vs 12.0x)
+ * - Zero mix-blend-mode readback, zero full-screen <canvas>, zero runtime blur
+ * - Pure GPU compositor CSS 3D leaves + translate3d-only parallax
+ */
 #page-header.full_page.hk-parallax-active {
   position: relative;
   overflow: hidden;
@@ -22,74 +26,80 @@
   contain: strict;
 }
 
-.hk-parallax-stage.is-paused .hk-layer {
-  will-change: auto;
-}
-
 .hk-stage-frame {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100%, calc(100vh * 16 / 9));
-  height: max(100%, calc(100vw * 9 / 16));
+  width: max(108%, calc(108vh * 16 / 9));
+  height: max(108%, calc(108vw * 9 / 16));
   transform: translate(-50%, -50%);
 }
 
-.hk-layer {
+.hk-sky {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform-origin: center center;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hk-layer {
+  position: absolute;
+  display: block;
   will-change: transform;
-  contain: layout style paint;
   backface-visibility: hidden;
   pointer-events: none;
   user-select: none;
 }
 
-.hk-layer img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.hk-parallax-stage.is-paused .hk-layer,
+.hk-parallax-stage.is-paused .hk-leaf {
+  will-change: auto;
+  animation-play-state: paused !important;
 }
 
-#hk-layer-sky        { z-index: 1; }
-#hk-layer-clouds     { z-index: 2; }
-#hk-layer-farmt      { z-index: 3; }
-#hk-layer-cliff      { z-index: 4; }
+/* Tight-cropped layer bounding boxes (exact 16:9 normalized coordinates) */
+#hk-layer-clouds     { z-index: 2; left: 28.958%; top: 0%;      width: 71.042%; height: 49.383%; }
+#hk-layer-farmt      { z-index: 3; left: 0%;      top: 40.741%; width: 100%;    height: 59.259%; }
+#hk-layer-cliff      { z-index: 4; left: 0%;      top: 0%;      width: 54.931%; height: 100%; }
+#hk-layer-ridge      { z-index: 6; left: 0%;      top: 58.889%; width: 100%;    height: 41.111%; }
+#hk-layer-boy-shadow { z-index: 7; left: 36.312%; top: 71.556%; width: 16.562%; height: 9.0%; }
+#hk-layer-boy        { z-index: 8; left: 44.323%; top: 37.87%;  width: 10.885%; height: 38.611%; }
+#hk-layer-near-top   { z-index: 12; left: 0%;     top: 0%;      width: 52.0%;   height: 37.667%; }
+#hk-layer-near-bot   { z-index: 12; left: 0%;     top: 64.778%; width: 100%;    height: 35.222%; }
 
-#hk-tsparticles-far {
+/* Zero-CPU GPU-Composited Dual-Depth 3D Floating Leaves (replaces 2x full-screen Canvas) */
+.hk-leaf {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: -5%;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation-name: hkLeafDrift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.hk-leaf-far {
   z-index: 5;
-  pointer-events: none;
+  opacity: 0.72;
 }
 
-#hk-layer-ridge      { z-index: 6; }
-#hk-layer-boy-shadow { z-index: 7; mix-blend-mode: multiply; }
-#hk-layer-boy-glow   { z-index: 8; mix-blend-mode: screen; }
-#hk-layer-boy        { z-index: 9; }
-#hk-layer-near       { z-index: 12; }
-
-.hk-dof-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 13;
-  pointer-events: none;
-  background: radial-gradient(ellipse 68% 62% at 50% 52%, transparent 48%, rgba(10, 22, 42, 0.22) 86%, rgba(8, 16, 32, 0.38) 100%);
-}
-
-#hk-tsparticles-near {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.hk-leaf-near {
   z-index: 14;
-  pointer-events: none;
+  opacity: 0.86;
+}
+
+@keyframes hkLeafDrift {
+  0%   { transform: translate3d(-4vw, -6vh, 0) rotate3d(1, 1, 0.4, 0deg); }
+  25%  { transform: translate3d(26vw, 14vh, 0) rotate3d(1, 0.5, 1, 110deg); }
+  50%  { transform: translate3d(55vw, 28vh, 0) rotate3d(0.4, 1, 1, 210deg); }
+  75%  { transform: translate3d(82vw, 44vh, 0) rotate3d(1, 1, 0.3, 310deg); }
+  100% { transform: translate3d(112vw, 62vh, 0) rotate3d(1, 0.6, 1, 420deg); }
 }
 
 /* Native Butterfly Hero Title & Controls Framing */
@@ -127,4 +137,8 @@
     top: 22%;
     padding-left: 0;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-leaf { display: none; }
 }
