@@ -147,7 +147,7 @@
   100% { transform: translate3d(112vw, 62vh, 0) rotate(370deg); }
 }
 
-/* Tier 1 (Lite): No leaves, no foreground idle sway (keeps cloud drift + throttled parallax) */
+/* Tier 1 (Lite): No leaves, no foreground idle sway */
 .hk-tier-1 .hk-leaf {
   display: none !important;
 }
@@ -166,30 +166,57 @@
   animation: none !important;
 }
 
-/* Native Butterfly Hero Title & Controls Framing */
+/* Native Butterfly Hero Title & Controls Framing with High-Contrast Scrim & Frosted Subtitle Pill */
 #page-header.full_page.hk-parallax-active #nav {
   z-index: 90;
 }
 
 #page-header.full_page.hk-parallax-active #site-info {
   position: absolute;
-  top: 24%;
+  top: 23%;
   left: 0;
   right: 0;
-  padding-left: clamp(0px, 12vw, 180px);
+  padding-left: clamp(0px, 10vw, 150px);
   z-index: 10;
   pointer-events: none;
+  isolation: isolate;
+}
+
+/* Soft feathered deep-sky radial scrim behind title so white text stays crisp over bright clouds (0 FPS cost) */
+#page-header.full_page.hk-parallax-active #site-info::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% + clamp(0px, 5vw, 75px));
+  width: min(760px, 92vw);
+  height: 220px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse 58% 62% at 50% 50%, rgba(10, 26, 56, 0.54) 0%, rgba(12, 32, 68, 0.28) 52%, rgba(12, 32, 68, 0) 80%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 #page-header.full_page.hk-parallax-active #site-title {
-  color: #F7FAFF;
-  text-shadow: 0 8px 32px rgba(15, 42, 86, 0.45);
-  letter-spacing: 0.06em;
+  color: #FFFFFF;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 2px 6px rgba(8, 22, 48, 0.78),
+    0 6px 24px rgba(8, 24, 54, 0.65),
+    0 0 2px rgba(6, 18, 42, 0.65);
 }
 
 #page-header.full_page.hk-parallax-active #site-subtitle {
-  color: #F0F6FF;
-  text-shadow: 0 2px 14px rgba(12, 36, 74, 0.58);
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  color: #F8FBFF;
+  background: rgba(12, 28, 58, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 18px rgba(8, 20, 44, 0.30);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 1px 4px rgba(6, 18, 40, 0.85);
 }
 
 #page-header.full_page.hk-parallax-active #scroll-down {
@@ -200,6 +227,13 @@
   #page-header.full_page.hk-parallax-active #site-info {
     top: 22%;
     padding-left: 0;
+  }
+  #page-header.full_page.hk-parallax-active #site-info::before {
+    left: 50%;
+  }
+  #page-header.full_page.hk-parallax-active #site-subtitle {
+    padding: 5px 14px;
+    font-size: 0.9rem;
   }
 }
 
