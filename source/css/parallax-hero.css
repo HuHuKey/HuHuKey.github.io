@@ -1,12 +1,15 @@
-/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero
- * - Sticky 175vh scroll-track: pins hero at 100vh during 0..75vh wheel push-in zoom, then smoothly scrolls into articles
- * - Disables Butterfly's `transition: all 0.5s` on #page-header so 175vh height applies instantaneously (zero stale height bug)
- * - Tier 3 (Cinema): Full 7 layers + boy glow/shadow + vignette + 10 3D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
- * - Tier 2 (High):   Drops vignette + 6 lightweight 2D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
- * - Tier 1 (Lite):   Floor tier (never goes static!) — keeps cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
+/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Over-the-Shoulder Sticky Parallax Hero
+ * - Sticky 210vh scroll-track: pins hero at 100vh during 0..110vh 1.70x over-the-shoulder push-in,
+ *   then melts via cloud-mist veil into a full-bleed rounded article drawer
+ * - Full Dark Mode ([data-theme='dark']) support: ambient dark mask over sunny scene + night-black mist transition
+ * - Disables Butterfly's `transition: all 0.5s` on #page-header so 210vh height applies instantaneously
  */
 #page-header.full_page {
   background-color: #1B4B8A !important;
+}
+
+[data-theme='dark'] #page-header.full_page {
+  background-color: #0d0d0d !important;
 }
 
 #page-header.full_page.hk-parallax-active {
@@ -17,7 +20,7 @@
 }
 
 #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled {
-  height: 175vh !important;
+  height: 210vh !important;
 }
 
 #page-header.full_page.hk-parallax-active::before {
@@ -25,7 +28,7 @@
   opacity: 0 !important;
 }
 
-/* Sticky 100vh viewport frame: keeps hero pinned while wheel drives 3D push-in zoom */
+/* Sticky 100vh viewport frame: keeps hero pinned while wheel drives 1.70x over-the-shoulder push-in */
 .hk-parallax-sticky {
   position: sticky;
   top: 0;
@@ -46,7 +49,7 @@
   contain: strict;
 }
 
-/* Completely release all hero GPU layers once scrolled past the entire 175vh cover */
+/* Completely release all hero GPU layers once scrolled past the entire 210vh cover */
 .hk-parallax-stage.is-paused {
   display: none !important;
 }
@@ -78,7 +81,7 @@
   user-select: none;
 }
 
-/* Tight-cropped layer bounding boxes (exact 16:9 normalized coordinates + exact stage-center transform-origin for 3D wheel push-in zoom) */
+/* Tight-cropped layer bounding boxes (exact 16:9 normalized coordinates + exact stage-center transform-origin) */
 #hk-layer-clouds     { z-index: 2; left: 28.958%; top: 0%;      width: 71.042%; height: 49.383%; transform-origin: 29.62% 101.25%; }
 #hk-layer-farmt      { z-index: 3; left: 0%;      top: 40.741%; width: 100%;    height: 59.259%; transform-origin: 50.00% 15.62%; }
 #hk-layer-cliff      { z-index: 4; left: 0%;      top: 0%;      width: 54.931%; height: 100%;    transform-origin: 91.02% 50.00%; }
@@ -100,6 +103,74 @@
 
 .hk-tier-3 .hk-dof-vignette {
   display: block;
+}
+
+/* Dark Mode Ambient Black Overlay Mask (keeps bright summer scene comfortable in Dark Mode) */
+.hk-dark-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  background: rgba(6, 10, 18, 0.44);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+[data-theme='dark'] .hk-dark-mask {
+  opacity: 1;
+}
+
+/* Scheme 1: Bottom-Up Cloud Mist Veil (Light Mode: soft cloud white; Dark Mode: night black) */
+.hk-veil-mist {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    rgba(247, 249, 254, 0.96) 0%,
+    rgba(247, 249, 254, 0.68) 26%,
+    rgba(240, 246, 255, 0.24) 58%,
+    rgba(240, 246, 255, 0) 100%
+  );
+}
+
+[data-theme='dark'] .hk-veil-mist {
+  background: linear-gradient(
+    to top,
+    rgba(13, 13, 13, 0.98) 0%,
+    rgba(13, 13, 13, 0.78) 28%,
+    rgba(10, 14, 24, 0.36) 60%,
+    rgba(10, 14, 24, 0) 100%
+  );
+}
+
+/* Scheme 1: Full-bleed Rounded Article Drawer Cap overlapping the misty hero bottom edge */
+#page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled + #content-inner {
+  position: relative;
+  z-index: 25;
+}
+
+#page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled + #content-inner::before {
+  content: "";
+  position: absolute;
+  top: -42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 72px;
+  background: var(--global-bg, #ffffff);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -16px 44px rgba(15, 23, 42, 0.14);
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-theme='dark'] #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled + #content-inner::before {
+  background: var(--global-bg, #0d0d0d);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.62);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 /* Pure CSS compositor idle motion (independent of JS `translate` & `scale`!) */
@@ -181,7 +252,7 @@
   animation: none !important;
 }
 
-/* Native Butterfly Hero Title & Controls Framing (Crisp Shadow Only, Zero Backdrop-Filter) */
+/* Native Butterfly Hero Title & Controls Framing (Above dark mask so text stays bright & crisp) */
 #page-header.full_page.hk-parallax-active #nav {
   z-index: 90;
 }
@@ -192,7 +263,7 @@
   left: 0;
   right: 0;
   padding-left: clamp(0px, 10vw, 150px);
-  z-index: 10;
+  z-index: 20;
   pointer-events: none;
   isolation: isolate;
 }
@@ -228,7 +299,7 @@
 }
 
 #page-header.full_page.hk-parallax-active #scroll-down {
-  z-index: 20;
+  z-index: 22;
 }
 
 @media (max-width: 768px) {
@@ -243,6 +314,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled { height: 100vh !important; }
-  .hk-leaf, .hk-dof-vignette { display: none !important; }
+  .hk-leaf, .hk-dof-vignette, .hk-veil-mist { display: none !important; }
   .hk-idle-clouds, .hk-idle-far, .hk-idle-near { animation: none !important; }
 }

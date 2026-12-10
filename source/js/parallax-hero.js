@@ -1,6 +1,6 @@
-/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero Engine
- * - Sticky 175vh scroll-track: hero stays pinned at 100vh while wheel drives 3D push-in zoom (0..75vh),
- *   then naturally unpins to reveal blog articles once zoomed all the way in!
+/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Over-the-Shoulder Sticky Parallax Hero Engine
+ * - Sticky 210vh scroll-track: hero stays pinned at 100vh while wheel drives 1.70x over-the-shoulder push-in (0..110vh),
+ *   fading in a soft mist veil (cloud-white in light mode, night-black in dark mode) before the rounded article drawer rises
  * - Uses ResizeObserver so cachedHeaderHeight & cachedRunway are ALWAYS exact (never stale!)
  * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
  * - Uses independent CSS `translate` & `scale` so pointer + wheel dolly zoom compose cleanly with CSS `@keyframes`
@@ -107,7 +107,9 @@
       '  <img class="hk-layer hk-idle-near" id="hk-layer-near-bot" src="' + ASSET_BASE + 'fast_near_bot.webp" alt="" decoding="async">',
       '  <div class="hk-dof-vignette"></div>',
       buildLeavesMarkup(reducedMotion),
-      "</div>"
+      "</div>",
+      '<div class="hk-dark-mask"></div>',
+      '<div class="hk-veil-mist" id="hk-veil-mist"></div>'
     ].join("");
 
     stickyWrap.appendChild(stage);
@@ -129,14 +131,16 @@
     var layerBoy = stage.querySelector("#hk-layer-boy");
     var layerNearTop = stage.querySelector("#hk-layer-near-top");
     var layerNearBot = stage.querySelector("#hk-layer-near-bot");
+    var veilMist = stage.querySelector("#hk-veil-mist");
 
     var targetX = 0;
     var targetY = 0;
     var curX = 0;
     var curY = 0;
-    var cachedHeaderHeight = Math.round(window.innerHeight * 1.75);
-    var cachedRunway = Math.max(1, Math.round(window.innerHeight * 0.75));
+    var cachedHeaderHeight = Math.round(window.innerHeight * 2.1);
+    var cachedRunway = Math.max(1, Math.round(window.innerHeight * 1.1));
     var currentScrollY = 0;
+    var rawScrollY = 0;
     var scrollDirty = false;
     var isHeroVisible = true;
     var motionRafId = null;
@@ -147,15 +151,15 @@
 
     function refreshMetrics() {
       var vh = window.innerHeight || 800;
-      var hh = header.offsetHeight || Math.round(vh * 1.75);
+      var hh = header.offsetHeight || Math.round(vh * 2.1);
       cachedHeaderHeight = hh;
-      // If sticky runway is active, runway is headerHeight - vh; fallback to 0.75 * vh if CSS is mid-load
       var diff = hh - vh;
-      cachedRunway = diff > 40 ? diff : Math.max(1, Math.round(vh * 0.75));
+      cachedRunway = diff > 40 ? diff : Math.max(1, Math.round(vh * 1.1));
     }
 
     refreshMetrics();
-    currentScrollY = Math.max(0, Math.min(window.scrollY || 0, cachedRunway));
+    rawScrollY = window.scrollY || 0;
+    currentScrollY = Math.max(0, Math.min(rawScrollY, cachedRunway));
 
     var resizeObserver = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -266,29 +270,36 @@
 
     function renderLayers() {
       var p = currentScrollY / cachedRunway;
+      var exitP = Math.max(0, Math.min(1, (rawScrollY - cachedRunway) / Math.max(1, window.innerHeight * 0.6)));
 
-      // 1:1 Wheel-bound 3D Camera Push-In (Dolly Zoom) while hero is pinned at 100vh
-      setLayer(layerSky, 0, -p * 14, 1 + p * 0.07);
-      setLayer(layerClouds, curX * 20, curY * 10 - p * 34, 1 + p * 0.12);
-      setLayer(layerFarMt, curX * 14, curY * 7 - p * 24, 1 + p * 0.14);
-      setLayer(layerBoy, -curX * 5.0, -curY * 2.5 + p * 30, 1 + p * 0.115);
-      setLayer(layerNearTop, -curX * 24, -curY * 13 - p * 32, 1 + p * 0.26);
-      setLayer(layerNearBot, -curX * 24, -curY * 13 + p * 145, 1 + p * 0.26);
+      // B-Tier Over-the-Shoulder 1.70x 3D Push-In (1:1 wheel-bound)
+      setLayer(layerSky, p * 22, -p * 18, 1 + p * 0.14);
+      setLayer(layerClouds, curX * 18 + p * 36, curY * 9 - p * 46, 1 + p * 0.22);
+      setLayer(layerFarMt, curX * 13 + p * 42, curY * 6 - p * 24, 1 + p * 0.30);
+      setLayer(layerBoy, -curX * 5.0 - p * 92, -curY * 2.5 + p * 86, 1 + p * 0.70);
+      setLayer(layerNearTop, -curX * 22 - p * 180, -curY * 12 - p * 140, 1 + p * 1.40);
+      setLayer(layerNearBot, -curX * 22 - p * 60, -curY * 12 + p * 320, 1 + p * 1.40);
 
       if (currentTier >= 2) {
-        setLayer(layerCliff, curX * 9, curY * 4.5 - p * 18, 1 + p * 0.16);
-        setLayer(layerRidge, -curX * 2.2, -curY * 1.2 + p * 22, 1 + p * 0.08);
-        setLayer(layerBoyShadow, -curX * 3.5, -curY * 1.8 + p * 26, 1 + p * 0.095);
+        setLayer(layerCliff, curX * 8 - p * 35, curY * 4 - p * 22, 1 + p * 0.44);
+        setLayer(layerRidge, -curX * 2.0 - p * 72, -curY * 1.0 + p * 82, 1 + p * 0.56);
+        setLayer(layerBoyShadow, -curX * 3.0 - p * 84, -curY * 2.0 + p * 90, 1 + p * 0.62);
       } else {
-        setLayer(layerCliff, 0, -p * 18, 1 + p * 0.16);
-        setLayer(layerRidge, 0, p * 22, 1 + p * 0.08);
-        setLayer(layerBoyShadow, 0, p * 26, 1 + p * 0.095);
+        setLayer(layerCliff, -p * 35, -p * 22, 1 + p * 0.44);
+        setLayer(layerRidge, -p * 72, p * 82, 1 + p * 0.56);
+        setLayer(layerBoyShadow, -p * 84, p * 90, 1 + p * 0.62);
       }
 
       if (siteInfo) {
-        setLayer(siteInfo, curX * 6, curY * 3 - p * 105, 1 + p * 0.05);
-        var fade = p > 0.65 ? Math.max(0, 1 - ((p - 0.65) / 0.35)) : 1;
+        setLayer(siteInfo, curX * 6, curY * 3 - p * 120, 1 + p * 0.08);
+        var fade = p > 0.40 ? Math.max(0, 1 - (p - 0.40) / 0.60) : 1;
         siteInfo.style.opacity = fade.toFixed(3);
+      }
+
+      if (veilMist) {
+        var mistT = Math.max(0, Math.min(1, (p - 0.68) / 0.32));
+        var mistOp = Math.min(1, mistT * 0.88 + exitP * 0.12);
+        veilMist.style.opacity = mistOp.toFixed(3);
       }
     }
 
@@ -307,7 +318,8 @@
       }
       if (shouldRun && !reducedMotion) {
         var nextScroll = Math.max(0, Math.min(scrollY, cachedRunway));
-        if (Math.abs(nextScroll - currentScrollY) > 0.25) {
+        if (Math.abs(nextScroll - currentScrollY) > 0.25 || Math.abs(scrollY - rawScrollY) > 0.5) {
+          rawScrollY = scrollY;
           currentScrollY = nextScroll;
           scrollDirty = true;
           wakeMotionLoop();
