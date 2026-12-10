@@ -1,8 +1,8 @@
 /* HuHuKey Adaptive-FPS 3-Tier 7-Layer Over-the-Shoulder Sticky Parallax Hero
- * - Sticky 210vh scroll-track: pins hero at 100vh during 0..110vh 1.70x over-the-shoulder push-in,
+ * - Sticky 155vh scroll-track: pins hero at 100vh during 0..55vh 1.70x over-the-shoulder push-in,
  *   then melts via cloud-mist veil into a full-bleed rounded article drawer
  * - Full Dark Mode ([data-theme='dark']) support: ambient dark mask over sunny scene + night-black mist transition
- * - Disables Butterfly's `transition: all 0.5s` on #page-header so 210vh height applies instantaneously
+ * - Disables Butterfly's `transition: all 0.5s` on #page-header so 155vh height applies instantaneously
  */
 #page-header.full_page {
   background-color: #1B4B8A !important;
@@ -20,7 +20,7 @@
 }
 
 #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled {
-  height: 210vh !important;
+  height: 155vh !important;
 }
 
 #page-header.full_page.hk-parallax-active::before {
@@ -49,7 +49,7 @@
   contain: strict;
 }
 
-/* Completely release all hero GPU layers once scrolled past the entire 210vh cover */
+/* Completely release all hero GPU layers once scrolled past the entire 155vh cover */
 .hk-parallax-stage.is-paused {
   display: none !important;
 }

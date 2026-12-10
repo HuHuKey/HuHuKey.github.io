@@ -1,5 +1,5 @@
 /* HuHuKey Adaptive-FPS 3-Tier 7-Layer Over-the-Shoulder Sticky Parallax Hero Engine
- * - Sticky 210vh scroll-track: hero stays pinned at 100vh while wheel drives 1.70x over-the-shoulder push-in (0..110vh),
+ * - Sticky 155vh scroll-track: hero stays pinned at 100vh while wheel drives 1.70x over-the-shoulder push-in (0..55vh),
  *   fading in a soft mist veil (cloud-white in light mode, night-black in dark mode) before the rounded article drawer rises
  * - Uses ResizeObserver so cachedHeaderHeight & cachedRunway are ALWAYS exact (never stale!)
  * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
@@ -137,8 +137,8 @@
     var targetY = 0;
     var curX = 0;
     var curY = 0;
-    var cachedHeaderHeight = Math.round(window.innerHeight * 2.1);
-    var cachedRunway = Math.max(1, Math.round(window.innerHeight * 1.1));
+    var cachedHeaderHeight = Math.round(window.innerHeight * 1.55);
+    var cachedRunway = Math.max(1, Math.round(window.innerHeight * 0.55));
     var currentScrollY = 0;
     var rawScrollY = 0;
     var scrollDirty = false;
@@ -151,10 +151,10 @@
 
     function refreshMetrics() {
       var vh = window.innerHeight || 800;
-      var hh = header.offsetHeight || Math.round(vh * 2.1);
+      var hh = header.offsetHeight || Math.round(vh * 1.55);
       cachedHeaderHeight = hh;
       var diff = hh - vh;
-      cachedRunway = diff > 40 ? diff : Math.max(1, Math.round(vh * 1.1));
+      cachedRunway = diff > 40 ? diff : Math.max(1, Math.round(vh * 0.55));
     }
 
     refreshMetrics();
