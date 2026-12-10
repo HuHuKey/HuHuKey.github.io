@@ -6,6 +6,7 @@
     "version": "7.3.0"
   },
   "scripts": {
+    "prebuild": "node tools/fetch-parallax-assets.js",
     "build": "hexo generate",
     "clean": "hexo clean",
     "server": "hexo server"
