@@ -1,8 +1,7 @@
 /* HuHuKey Zero-Idle-rAF 7-Layer Parallax Hero
  * - Instant sky base on first paint (zero flash of old banner.webp)
- * - Idle cloud drift & subtle handheld sway run 100% on CSS compositor (0 JS rAF when mouse is idle)
- * - On-demand pointer parallax wakes rAF only during mouse movement & auto-sleeps when settled
- * - Zero mix-blend-mode, zero <canvas>, minimal GPU VRAM layers so all other site animations stay buttery smooth
+ * - Releases 100% of hero GPU compositor layers (display: none) once scrolled past hero
+ * - Pure CSS compositor idle motion; on-demand pointer rAF auto-sleeps when settled
  */
 #page-header.full_page {
   background-color: #1B4B8A !important;
@@ -30,6 +29,11 @@
   contain: strict;
 }
 
+/* Completely release all hero GPU layers once scrolled past the cover */
+.hk-parallax-stage.is-paused {
+  display: none !important;
+}
+
 .hk-stage-frame {
   position: absolute;
   top: 50%;
@@ -53,12 +57,10 @@
 .hk-layer {
   position: absolute;
   display: block;
-  backface-visibility: hidden;
   pointer-events: none;
   user-select: none;
 }
 
-/* Pure CSS compositor idle motion (0 main-thread JS cost!) */
 .hk-idle-clouds {
   animation: hkCloudDrift 36s ease-in-out infinite alternate;
 }
@@ -77,11 +79,6 @@
   100% { transform: translate3d(6px, 3px, 0); }
 }
 
-.hk-parallax-stage.is-paused *,
-.hk-parallax-stage.is-paused .hk-leaf {
-  animation-play-state: paused !important;
-}
-
 /* Tight-cropped layer bounding boxes (exact 16:9 normalized coordinates) */
 #hk-layer-clouds     { z-index: 2; left: 28.958%; top: 0%;      width: 71.042%; height: 49.383%; }
 #hk-layer-farmt      { z-index: 3; left: 0%;      top: 40.741%; width: 100%;    height: 59.259%; }
@@ -92,7 +89,6 @@
 #hk-layer-near-top   { z-index: 12; left: 0%;     top: 0%;      width: 52.0%;   height: 37.667%; }
 #hk-layer-near-bot   { z-index: 12; left: 0%;     top: 64.778%; width: 100%;    height: 35.222%; }
 
-/* Ultra-lightweight 6-leaf CSS compositor drift (2D rotate avoids heavy 3D perspective tiles) */
 .hk-leaf {
   position: absolute;
   left: -5%;

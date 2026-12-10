@@ -1,8 +1,7 @@
 /* HuHuKey Zero-Idle-rAF 7-Layer Parallax Hero Engine
  * - Mounts synchronously (zero flash of old banner.webp)
- * - 0 JS rAF & 0 DOM mutations when mouse is stationary (leaves 100% main thread free for all other animations)
- * - Wakes on-demand during pointer movement and auto-sleeps as soon as motion settles
- * - Pauses CSS animations when scrolling past hero or when tab is hidden; PJAX-safe
+ * - Releases 100% of hero GPU layers (display: none) once scrolled past hero
+ * - 0 JS rAF when mouse is stationary; wakes on-demand during pointer movement & auto-sleeps when settled
  */
 (function () {
   "use strict";
@@ -112,7 +111,7 @@
 
     function syncVisibility() {
       var scrollY = window.scrollY || 0;
-      var shouldRun = !document.hidden && scrollY <= cachedHeaderHeight * 0.85;
+      var shouldRun = !document.hidden && scrollY <= cachedHeaderHeight + 16;
       if (shouldRun !== isHeroVisible) {
         isHeroVisible = shouldRun;
         stage.classList.toggle("is-paused", !shouldRun);
@@ -159,7 +158,6 @@
       layerNearTop.style.transform = nearTf;
       layerNearBot.style.transform = nearTf;
 
-      // Auto-sleep immediately once pointer motion settles (0% idle CPU/main-thread cost!)
       if (dx > 0.002 || dy > 0.002) {
         rafId = requestAnimationFrame(stepPointer);
       }
