@@ -1,5 +1,6 @@
 /* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero
- * - Sticky 185vh scroll-track: pins hero at 100vh during 0..85vh wheel push-in zoom, then smoothly scrolls into articles
+ * - Sticky 175vh scroll-track: pins hero at 100vh during 0..75vh wheel push-in zoom, then smoothly scrolls into articles
+ * - Disables Butterfly's `transition: all 0.5s` on #page-header so 175vh height applies instantaneously (zero stale height bug)
  * - Tier 3 (Cinema): Full 7 layers + boy glow/shadow + vignette + 10 3D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
  * - Tier 2 (High):   Drops vignette + 6 lightweight 2D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
  * - Tier 1 (Lite):   Floor tier (never goes static!) — keeps cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
@@ -12,10 +13,11 @@
   position: relative;
   overflow: visible !important;
   background-image: none !important;
+  transition: none !important;
 }
 
 #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled {
-  height: 185vh !important;
+  height: 175vh !important;
 }
 
 #page-header.full_page.hk-parallax-active::before {
@@ -44,7 +46,7 @@
   contain: strict;
 }
 
-/* Completely release all hero GPU layers once scrolled past the cover */
+/* Completely release all hero GPU layers once scrolled past the entire 175vh cover */
 .hk-parallax-stage.is-paused {
   display: none !important;
 }

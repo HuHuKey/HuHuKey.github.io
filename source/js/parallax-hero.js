@@ -1,6 +1,7 @@
 /* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero Engine
- * - Sticky 185vh scroll-track: hero stays pinned at 100vh while wheel drives 3D push-in zoom (0..85vh),
+ * - Sticky 175vh scroll-track: hero stays pinned at 100vh while wheel drives 3D push-in zoom (0..75vh),
  *   then naturally unpins to reveal blog articles once zoomed all the way in!
+ * - Uses ResizeObserver so cachedHeaderHeight & cachedRunway are ALWAYS exact (never stale!)
  * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
  * - Uses independent CSS `translate` & `scale` so pointer + wheel dolly zoom compose cleanly with CSS `@keyframes`
  */
@@ -133,9 +134,9 @@
     var targetY = 0;
     var curX = 0;
     var curY = 0;
-    var cachedHeaderHeight = header.offsetHeight || Math.round(window.innerHeight * 1.85);
-    var cachedRunway = Math.max(1, cachedHeaderHeight - window.innerHeight);
-    var currentScrollY = Math.max(0, Math.min(window.scrollY || 0, cachedRunway));
+    var cachedHeaderHeight = Math.round(window.innerHeight * 1.75);
+    var cachedRunway = Math.max(1, Math.round(window.innerHeight * 0.75));
+    var currentScrollY = 0;
     var scrollDirty = false;
     var isHeroVisible = true;
     var motionRafId = null;
@@ -143,6 +144,28 @@
     var warmupTimer = null;
     var lastMotionDraw = 0;
     var destroyed = false;
+
+    function refreshMetrics() {
+      var vh = window.innerHeight || 800;
+      var hh = header.offsetHeight || Math.round(vh * 1.75);
+      cachedHeaderHeight = hh;
+      // If sticky runway is active, runway is headerHeight - vh; fallback to 0.75 * vh if CSS is mid-load
+      var diff = hh - vh;
+      cachedRunway = diff > 40 ? diff : Math.max(1, Math.round(vh * 0.75));
+    }
+
+    refreshMetrics();
+    currentScrollY = Math.max(0, Math.min(window.scrollY || 0, cachedRunway));
+
+    var resizeObserver = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(function () {
+        if (destroyed) return;
+        refreshMetrics();
+        syncVisibility();
+      });
+      resizeObserver.observe(header);
+    }
 
     function applyTier(nextTier, persist) {
       nextTier = Math.max(1, Math.min(3, nextTier));
@@ -263,15 +286,15 @@
       }
 
       if (siteInfo) {
-        setLayer(siteInfo, curX * 6, curY * 3 - p * 110, 1 + p * 0.06);
-        var fade = p > 0.55 ? Math.max(0.12, 1 - ((p - 0.55) / 0.45) * 0.88) : 1;
+        setLayer(siteInfo, curX * 6, curY * 3 - p * 105, 1 + p * 0.05);
+        var fade = p > 0.65 ? Math.max(0, 1 - ((p - 0.65) / 0.35)) : 1;
         siteInfo.style.opacity = fade.toFixed(3);
       }
     }
 
     function syncVisibility() {
       var scrollY = window.scrollY || 0;
-      var shouldRun = !document.hidden && scrollY <= cachedHeaderHeight + 16;
+      var shouldRun = !document.hidden && scrollY <= cachedHeaderHeight + 24;
       if (shouldRun !== isHeroVisible) {
         isHeroVisible = shouldRun;
         stage.classList.toggle("is-paused", !shouldRun);
@@ -306,8 +329,7 @@
     }
 
     function onResize() {
-      cachedHeaderHeight = header.offsetHeight || Math.round(window.innerHeight * 1.85);
-      cachedRunway = Math.max(1, cachedHeaderHeight - window.innerHeight);
+      refreshMetrics();
       syncVisibility();
     }
 
@@ -366,6 +388,7 @@
 
     cleanupCurrent = function () {
       destroyed = true;
+      if (resizeObserver) resizeObserver.disconnect();
       stopMotionLoop();
       stopFpsGovernor();
       window.removeEventListener("mousemove", onMouseMove);
