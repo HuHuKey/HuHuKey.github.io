@@ -1,18 +1,16 @@
-/* HuHuKey Adaptive-FPS 4-Tier 7-Layer Parallax Hero Engine
- * - Starts at Tier 3 (Cinema) and monitors real frame rate via lightweight probe windows
- * - Automatically degrades 3 -> 2 -> 1 -> 0 whenever sustained FPS drops below 40 FPS
- * - Caches optimal tier in sessionStorage so PJAX/reloads stay smooth immediately
- * - Zero idle rAF once settled; releases 100% GPU layers (display: none) when scrolled past hero
+/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Parallax Hero Engine
+ * - Starts at Tier 3 (Cinema) and requires 2 consecutive <40 FPS windows AFTER full page load before degrading
+ * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer parallax
+ * - Uses independent CSS `translate` so pointer parallax composes cleanly with CSS `@keyframes` idle motion
  */
 (function () {
   "use strict";
 
   var ASSET_BASE = "/img/parallax/";
   var MIN_TARGET_FPS = 40;
-  var TIER_STORAGE_KEY = "hk_parallax_tier_v1";
+  var TIER_STORAGE_KEY = "hk_parallax_tier_v2";
   var cleanupCurrent = null;
 
-  // [top%, durationSec, delaySec, sizePx, isExtraForTier3Only]
   var FAR_LEAVES = [
     [8,  19, -3,  10, false],
     [22, 23, -11,  9, false],
@@ -54,19 +52,15 @@
     return out.join("");
   }
 
-  function getInitialTier(reducedMotion) {
-    if (reducedMotion) return 0;
+  function getInitialTier() {
     try {
+      sessionStorage.removeItem("hk_parallax_tier_v1");
       var saved = sessionStorage.getItem(TIER_STORAGE_KEY);
       if (saved !== null) {
         var parsed = parseInt(saved, 10);
-        if (parsed >= 0 && parsed <= 3) return parsed;
+        if (parsed >= 1 && parsed <= 3) return parsed;
       }
     } catch (e) {}
-    // Start at Cinema Tier 3 (highest visual quality) unless hardware is clearly ultra-low-end
-    var cores = navigator.hardwareConcurrency || 4;
-    var mem = navigator.deviceMemory || 4;
-    if (cores <= 2 || mem <= 2) return 2;
     return 3;
   }
 
@@ -88,7 +82,7 @@
 
     header.classList.add("hk-parallax-active");
 
-    var currentTier = getInitialTier(reducedMotion);
+    var currentTier = getInitialTier();
     var stage = document.createElement("div");
     stage.className = "hk-parallax-stage hk-tier-" + currentTier;
     stage.setAttribute("aria-hidden", "true");
@@ -96,7 +90,7 @@
       '<div class="hk-stage-frame">',
       '  <img class="hk-sky" src="' + ASSET_BASE + 'fast_sky.webp" alt="" decoding="async" fetchpriority="high">',
       '  <img class="hk-layer hk-idle-clouds" id="hk-layer-clouds" src="' + ASSET_BASE + 'fast_clouds.webp" alt="" decoding="async">',
-      '  <img class="hk-layer" id="hk-layer-farmt" src="' + ASSET_BASE + 'fast_farmt.webp" alt="" decoding="async">',
+      '  <img class="hk-layer hk-idle-far" id="hk-layer-farmt" src="' + ASSET_BASE + 'fast_farmt.webp" alt="" decoding="async">',
       '  <img class="hk-layer" id="hk-layer-cliff" src="' + ASSET_BASE + 'fast_cliff.webp" alt="" decoding="async">',
       '  <img class="hk-layer" id="hk-layer-ridge" src="' + ASSET_BASE + 'fast_ridge.webp" alt="" decoding="async">',
       '  <img class="hk-layer" id="hk-layer-boy-shadow" src="' + ASSET_BASE + 'fast_boy_shadow.webp" alt="" decoding="async">',
@@ -132,27 +126,21 @@
     var destroyed = false;
 
     function applyTier(nextTier, persist) {
-      nextTier = Math.max(0, Math.min(3, nextTier));
+      nextTier = Math.max(1, Math.min(3, nextTier));
       if (nextTier === currentTier) return;
       stage.classList.remove("hk-tier-" + currentTier);
       currentTier = nextTier;
       stage.classList.add("hk-tier-" + currentTier);
       if (persist) saveTier(currentTier);
-
-      if (currentTier === 0) {
-        stopPointerLoop();
-        // Reset inline transforms cleanly for static crisp hero
-        [layerClouds, layerFarMt, layerCliff, layerRidge, layerBoyShadow, layerBoy, layerNearTop, layerNearBot].forEach(function (el) {
-          if (el) el.style.transform = "";
-        });
-      }
     }
 
-    // Adaptive FPS Governor: samples 1.4s windows after initial image decode; degrades if FPS < 40, then sleeps once stable!
+    // Adaptive FPS Governor: waits until after page load + 2s warmup, requires 2 consecutive <40 FPS windows to step down
     var stableWindows = 0;
+    var lowWindows = 0;
+
     function startFpsGovernor() {
       stopFpsGovernor();
-      if (destroyed || reducedMotion || currentTier <= 0 || !isHeroVisible || document.hidden) return;
+      if (destroyed || reducedMotion || currentTier <= 1 || !isHeroVisible || document.hidden) return;
 
       var frames = 0;
       var winStart = performance.now();
@@ -160,11 +148,10 @@
 
       function sample(now) {
         monitorRafId = null;
-        if (destroyed || !isHeroVisible || document.hidden || currentTier <= 0) return;
+        if (destroyed || !isHeroVisible || document.hidden || currentTier <= 1) return;
 
         var dt = now - lastTs;
         lastTs = now;
-        // Ignore tab-switch spikes (> 500ms)
         if (dt > 500) {
           winStart = now;
           frames = 0;
@@ -174,22 +161,25 @@
 
         frames++;
         var elapsed = now - winStart;
-        if (elapsed >= 1400) {
+        if (elapsed >= 1500) {
           var fps = (frames * 1000) / elapsed;
           frames = 0;
           winStart = now;
 
           if (fps < MIN_TARGET_FPS) {
+            lowWindows++;
             stableWindows = 0;
-            applyTier(currentTier - 1, true);
-            // Give browser 400ms to settle after downgrade before checking next window
-            if (currentTier > 0) {
-              warmupTimer = setTimeout(startFpsGovernor, 400);
+            if (lowWindows >= 2) {
+              lowWindows = 0;
+              applyTier(currentTier - 1, true);
+              if (currentTier > 1) {
+                warmupTimer = setTimeout(startFpsGovernor, 500);
+              }
+              return;
             }
-            return;
           } else {
+            lowWindows = 0;
             stableWindows++;
-            // After 3 consecutive smooth windows (~4.2s >= 40 FPS), stop governor completely (0% idle CPU!)
             if (stableWindows >= 3) {
               saveTier(currentTier);
               return;
@@ -214,7 +204,7 @@
     }
 
     function wakePointerLoop() {
-      if (pointerRafId === null && !destroyed && !reducedMotion && currentTier >= 1 && isHeroVisible && !document.hidden) {
+      if (pointerRafId === null && !destroyed && !reducedMotion && isHeroVisible && !document.hidden) {
         pointerRafId = requestAnimationFrame(stepPointer);
       }
     }
@@ -235,21 +225,20 @@
         if (!shouldRun) {
           stopPointerLoop();
           stopFpsGovernor();
-        } else if (stableWindows < 3 && currentTier > 0) {
-          warmupTimer = setTimeout(startFpsGovernor, 600);
+        } else if (stableWindows < 3 && currentTier > 1) {
+          warmupTimer = setTimeout(startFpsGovernor, 800);
         }
       }
     }
 
     function onMouseMove(e) {
-      if (!isHeroVisible || currentTier === 0) return;
+      if (!isHeroVisible) return;
       targetX = (e.clientX / window.innerWidth - 0.5) * 2;
       targetY = (e.clientY / window.innerHeight - 0.5) * 2;
       wakePointerLoop();
     }
 
     function onMouseLeave() {
-      if (currentTier === 0) return;
       targetX = 0;
       targetY = 0;
       wakePointerLoop();
@@ -260,31 +249,20 @@
       syncVisibility();
     }
 
-    // Passive FPS guard during active pointer movement (catches interaction drops even after idle governor slept!)
-    var ptrFrames = 0;
-    var ptrWinStart = 0;
+    function setTranslate(el, x, y) {
+      if (!el) return;
+      el.style.translate = x.toFixed(1) + "px " + y.toFixed(1) + "px";
+    }
 
     function stepPointer(now) {
       pointerRafId = null;
-      if (destroyed || !isHeroVisible || document.hidden || currentTier === 0) return;
+      if (destroyed || !isHeroVisible || document.hidden) return;
 
-      // Tier 1 throttles pointer updates to ~30Hz for ultra-low CPU
       if (currentTier === 1 && now - lastPointerDraw < 32) {
         pointerRafId = requestAnimationFrame(stepPointer);
         return;
       }
       lastPointerDraw = now;
-
-      if (ptrWinStart === 0) ptrWinStart = now;
-      ptrFrames++;
-      if (now - ptrWinStart >= 1500) {
-        var ptrFps = (ptrFrames * 1000) / (now - ptrWinStart);
-        ptrFrames = 0;
-        ptrWinStart = now;
-        if (currentTier >= 2 && ptrFps < MIN_TARGET_FPS) {
-          applyTier(currentTier - 1, true);
-        }
-      }
 
       curX += (targetX - curX) * 0.08;
       curY += (targetY - curY) * 0.08;
@@ -292,26 +270,20 @@
       var dx = Math.abs(targetX - curX);
       var dy = Math.abs(targetY - curY);
 
-      layerClouds.style.transform = "translate3d(" + (curX * 18).toFixed(1) + "px," + (curY * 9).toFixed(1) + "px,0)";
-      layerFarMt.style.transform = "translate3d(" + (curX * 13).toFixed(1) + "px," + (curY * 6).toFixed(1) + "px,0)";
-      layerBoy.style.transform = "translate3d(" + (-curX * 4.6).toFixed(1) + "px," + (-curY * 2.2).toFixed(1) + "px,0)";
+      setTranslate(layerClouds, curX * 20, curY * 10);
+      setTranslate(layerFarMt, curX * 14, curY * 7);
+      setTranslate(layerBoy, -curX * 5.0, -curY * 2.5);
+      setTranslate(layerNearTop, -curX * 24, -curY * 13);
+      setTranslate(layerNearBot, -curX * 24, -curY * 13);
 
-      var nearTf = "translate3d(" + (-curX * 22).toFixed(1) + "px," + (-curY * 12).toFixed(1) + "px,0)";
-      layerNearTop.style.transform = nearTf;
-      layerNearBot.style.transform = nearTf;
-
-      // Secondary parallax planes active on Tier 2 & Tier 3
       if (currentTier >= 2) {
-        layerCliff.style.transform = "translate3d(" + (curX * 8).toFixed(1) + "px," + (curY * 4).toFixed(1) + "px,0)";
-        layerRidge.style.transform = "translate3d(" + (-curX * 2.0).toFixed(1) + "px," + (-curY * 1.1).toFixed(1) + "px,0)";
-        layerBoyShadow.style.transform = "translate3d(" + (-curX * 3.2).toFixed(1) + "px," + (-curY * 1.6).toFixed(1) + "px,0)";
+        setTranslate(layerCliff, curX * 9, curY * 4.5);
+        setTranslate(layerRidge, -curX * 2.2, -curY * 1.2);
+        setTranslate(layerBoyShadow, -curX * 3.5, -curY * 1.8);
       }
 
       if (dx > 0.002 || dy > 0.002) {
         pointerRafId = requestAnimationFrame(stepPointer);
-      } else {
-        ptrFrames = 0;
-        ptrWinStart = 0;
       }
     }
 
@@ -323,22 +295,21 @@
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", syncVisibility);
 
-    // Expose lightweight debug control in console
     window.__HK_PARALLAX__ = {
       getTier: function () { return currentTier; },
       setTier: function (t) { stableWindows = 3; stopFpsGovernor(); applyTier(t, true); },
       resetTier: function () {
         try { sessionStorage.removeItem(TIER_STORAGE_KEY); } catch (e) {}
         stableWindows = 0;
+        lowWindows = 0;
         applyTier(3, false);
-        warmupTimer = setTimeout(startFpsGovernor, 500);
+        warmupTimer = setTimeout(startFpsGovernor, 800);
       }
     };
 
     syncVisibility();
-    // Wait 1.0s after mount for initial WebP image decoding before starting FPS check
-    if (currentTier > 0 && !reducedMotion) {
-      warmupTimer = setTimeout(startFpsGovernor, 1000);
+    if (currentTier > 1 && !reducedMotion) {
+      warmupTimer = setTimeout(startFpsGovernor, 2200);
     }
 
     cleanupCurrent = function () {
