@@ -1,8 +1,8 @@
-/* HuHuKey 60fps Zero-Overdraw 7-Layer Parallax Hero Engine
- * - Tight-cropped RGBA sprites (3.4x total overdraw vs 12.0x)
- * - Zero mix-blend-mode, zero full-screen <canvas>, zero scale/rotate/opacity in rAF
- * - Pure translate3d compositor transforms + GPU-only CSS 3D floating leaves
- * - Auto-suspends rAF & CSS animations when hidden or scrolled past hero; PJAX-safe
+/* HuHuKey Zero-Idle-rAF 7-Layer Parallax Hero Engine
+ * - Mounts synchronously (zero flash of old banner.webp)
+ * - 0 JS rAF & 0 DOM mutations when mouse is stationary (leaves 100% main thread free for all other animations)
+ * - Wakes on-demand during pointer movement and auto-sleeps as soon as motion settles
+ * - Pauses CSS animations when scrolling past hero or when tab is hidden; PJAX-safe
  */
 (function () {
   "use strict";
@@ -11,30 +11,16 @@
   var cleanupCurrent = null;
 
   var FAR_LEAVES = [
-    [8, 19, -3, 10],
-    [22, 23, -11, 9],
-    [14, 17, -7, 11],
-    [32, 25, -16, 8],
-    [18, 21, -1, 10]
+    [10, 20, -4, 10],
+    [24, 24, -12, 9],
+    [16, 18, -8, 11]
   ];
 
   var NEAR_LEAVES = [
-    [6, 11, -2, 28],
-    [26, 13, -6, 34],
-    [16, 10, -9, 24],
-    [42, 14, -4, 30],
-    [12, 12, -8, 26]
+    [8, 12, -2, 28],
+    [28, 14, -7, 32],
+    [18, 11, -10, 25]
   ];
-
-  function clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
-  }
-
-  function probeAsset(url, onSuccess) {
-    var img = new Image();
-    img.onload = onSuccess;
-    img.src = url;
-  }
 
   function buildLeavesMarkup(reducedMotion) {
     if (reducedMotion) return "";
@@ -66,149 +52,140 @@
     }
 
     var header = document.querySelector("#page-header.full_page");
-    if (!header) return;
+    if (!header || header.querySelector(".hk-parallax-stage")) return;
 
-    probeAsset(ASSET_BASE + "fast_sky.webp", function () {
-      if (!document.body.contains(header) || header.querySelector(".hk-parallax-stage")) return;
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
-      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var isFinePointer = window.matchMedia("(pointer: fine)").matches;
+    header.classList.add("hk-parallax-active");
 
-      header.classList.add("hk-parallax-active");
+    var stage = document.createElement("div");
+    stage.className = "hk-parallax-stage";
+    stage.setAttribute("aria-hidden", "true");
+    stage.innerHTML = [
+      '<div class="hk-stage-frame">',
+      '  <img class="hk-sky" src="' + ASSET_BASE + 'fast_sky.webp" alt="" decoding="async" fetchpriority="high">',
+      '  <img class="hk-layer hk-idle-clouds" id="hk-layer-clouds" src="' + ASSET_BASE + 'fast_clouds.webp" alt="" decoding="async">',
+      '  <img class="hk-layer" id="hk-layer-farmt" src="' + ASSET_BASE + 'fast_farmt.webp" alt="" decoding="async">',
+      '  <img class="hk-layer" id="hk-layer-cliff" src="' + ASSET_BASE + 'fast_cliff.webp" alt="" decoding="async">',
+      '  <img class="hk-layer" id="hk-layer-ridge" src="' + ASSET_BASE + 'fast_ridge.webp" alt="" decoding="async">',
+      '  <img class="hk-layer" id="hk-layer-boy-shadow" src="' + ASSET_BASE + 'fast_boy_shadow.webp" alt="" decoding="async">',
+      '  <img class="hk-layer" id="hk-layer-boy" src="' + ASSET_BASE + 'fast_boy_lit.webp" alt="" decoding="async">',
+      '  <img class="hk-layer hk-idle-near" id="hk-layer-near-top" src="' + ASSET_BASE + 'fast_near_top.webp" alt="" decoding="async">',
+      '  <img class="hk-layer hk-idle-near" id="hk-layer-near-bot" src="' + ASSET_BASE + 'fast_near_bot.webp" alt="" decoding="async">',
+      buildLeavesMarkup(reducedMotion),
+      "</div>"
+    ].join("");
 
-      var stage = document.createElement("div");
-      stage.className = "hk-parallax-stage";
-      stage.setAttribute("aria-hidden", "true");
-      stage.innerHTML = [
-        '<div class="hk-stage-frame">',
-        '  <img class="hk-sky" src="' + ASSET_BASE + 'fast_sky.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-clouds" src="' + ASSET_BASE + 'fast_clouds.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-farmt" src="' + ASSET_BASE + 'fast_farmt.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-cliff" src="' + ASSET_BASE + 'fast_cliff.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-ridge" src="' + ASSET_BASE + 'fast_ridge.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-boy-shadow" src="' + ASSET_BASE + 'fast_boy_shadow.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-boy" src="' + ASSET_BASE + 'fast_boy_lit.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-near-top" src="' + ASSET_BASE + 'fast_near_top.webp" alt="" decoding="async">',
-        '  <img class="hk-layer" id="hk-layer-near-bot" src="' + ASSET_BASE + 'fast_near_bot.webp" alt="" decoding="async">',
-        buildLeavesMarkup(reducedMotion),
-        "</div>"
-      ].join("");
+    header.insertBefore(stage, header.firstChild);
 
-      header.insertBefore(stage, header.firstChild);
+    var layerClouds = stage.querySelector("#hk-layer-clouds");
+    var layerFarMt = stage.querySelector("#hk-layer-farmt");
+    var layerCliff = stage.querySelector("#hk-layer-cliff");
+    var layerRidge = stage.querySelector("#hk-layer-ridge");
+    var layerBoyShadow = stage.querySelector("#hk-layer-boy-shadow");
+    var layerBoy = stage.querySelector("#hk-layer-boy");
+    var layerNearTop = stage.querySelector("#hk-layer-near-top");
+    var layerNearBot = stage.querySelector("#hk-layer-near-bot");
 
-      var layerClouds = stage.querySelector("#hk-layer-clouds");
-      var layerFarMt = stage.querySelector("#hk-layer-farmt");
-      var layerCliff = stage.querySelector("#hk-layer-cliff");
-      var layerRidge = stage.querySelector("#hk-layer-ridge");
-      var layerBoyShadow = stage.querySelector("#hk-layer-boy-shadow");
-      var layerBoy = stage.querySelector("#hk-layer-boy");
-      var layerNearTop = stage.querySelector("#hk-layer-near-top");
-      var layerNearBot = stage.querySelector("#hk-layer-near-bot");
+    var targetX = 0;
+    var targetY = 0;
+    var curX = 0;
+    var curY = 0;
+    var cachedHeaderHeight = header.offsetHeight || window.innerHeight;
+    var isHeroVisible = true;
+    var rafId = null;
+    var destroyed = false;
 
-      var targetPointerX = 0;
-      var targetPointerY = 0;
-      var pointerX = 0;
-      var pointerY = 0;
-      var cachedHeaderHeight = header.offsetHeight || window.innerHeight;
-      var currentScrollY = window.scrollY || 0;
-      var isHeroVisible = true;
-      var rafId = null;
-      var destroyed = false;
-
-      function startLoop() {
-        if (rafId === null && !destroyed && !reducedMotion) {
-          rafId = requestAnimationFrame(renderFrame);
-        }
+    function wakeLoop() {
+      if (rafId === null && !destroyed && !reducedMotion && isHeroVisible && !document.hidden) {
+        rafId = requestAnimationFrame(stepPointer);
       }
+    }
 
-      function stopLoop() {
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      }
-
-      function syncVisibility() {
-        currentScrollY = window.scrollY || 0;
-        var shouldRun = !document.hidden && currentScrollY <= cachedHeaderHeight + 80;
-        if (shouldRun !== isHeroVisible) {
-          isHeroVisible = shouldRun;
-          stage.classList.toggle("is-paused", !shouldRun);
-        }
-        if (shouldRun) startLoop();
-        else stopLoop();
-      }
-
-      function onMouseMove(e) {
-        if (!isHeroVisible) return;
-        targetPointerX = (e.clientX / window.innerWidth - 0.5) * 2;
-        targetPointerY = (e.clientY / window.innerHeight - 0.5) * 2;
-      }
-
-      function onMouseLeave() {
-        targetPointerX = 0;
-        targetPointerY = 0;
-      }
-
-      function onResize() {
-        cachedHeaderHeight = header.offsetHeight || window.innerHeight;
-        syncVisibility();
-      }
-
-      function renderFrame(now) {
+    function stopLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
         rafId = null;
-        if (destroyed || !isHeroVisible || document.hidden) return;
-
-        pointerX += (targetPointerX - pointerX) * 0.06;
-        pointerY += (targetPointerY - pointerY) * 0.06;
-
-        var p = clamp(currentScrollY / Math.max(1, cachedHeaderHeight), 0, 1);
-        var t = (now || performance.now()) * 0.001;
-
-        var idleX = Math.sin(t * 0.44) * 0.34 + Math.sin(t * 0.22 + 1.3) * 0.16;
-        var idleY = Math.sin(t * 0.32 + 0.7) * 0.22 + Math.cos(t * 0.18) * 0.10;
-        var cloudDriftX = Math.sin(t * 0.11) * 28;
-        var cloudDriftY = Math.cos(t * 0.08) * 5;
-
-        var px = pointerX + idleX;
-        var py = pointerY + idleY;
-
-        layerClouds.style.transform = "translate3d(" + (px * 20 + cloudDriftX).toFixed(1) + "px," + (py * 10 + cloudDriftY - p * 26).toFixed(1) + "px,0)";
-        layerFarMt.style.transform = "translate3d(" + (px * 14).toFixed(1) + "px," + (py * 7 - p * 18).toFixed(1) + "px,0)";
-        layerCliff.style.transform = "translate3d(" + (px * 9).toFixed(1) + "px," + (py * 5 - p * 12).toFixed(1) + "px,0)";
-        layerRidge.style.transform = "translate3d(" + (-px * 2.2).toFixed(1) + "px," + (-py * 1.2 + p * 16).toFixed(1) + "px,0)";
-        layerBoyShadow.style.transform = "translate3d(" + (-px * 3.5).toFixed(1) + "px," + (-py * 1.8 + p * 20).toFixed(1) + "px,0)";
-        layerBoy.style.transform = "translate3d(" + (-px * 5.0).toFixed(1) + "px," + (-py * 2.5 + p * 24).toFixed(1) + "px,0)";
-
-        var nearTf = "translate3d(" + (-px * 26).toFixed(1) + "px," + (-py * 14 + p * 110).toFixed(1) + "px,0)";
-        layerNearTop.style.transform = nearTf;
-        layerNearBot.style.transform = nearTf;
-
-        rafId = requestAnimationFrame(renderFrame);
       }
+    }
 
-      if (isFinePointer && !reducedMotion) {
-        window.addEventListener("mousemove", onMouseMove, { passive: true });
-        window.addEventListener("mouseleave", onMouseLeave);
+    function syncVisibility() {
+      var scrollY = window.scrollY || 0;
+      var shouldRun = !document.hidden && scrollY <= cachedHeaderHeight * 0.85;
+      if (shouldRun !== isHeroVisible) {
+        isHeroVisible = shouldRun;
+        stage.classList.toggle("is-paused", !shouldRun);
+        if (!shouldRun) stopLoop();
       }
-      window.addEventListener("scroll", syncVisibility, { passive: true });
-      window.addEventListener("resize", onResize, { passive: true });
-      document.addEventListener("visibilitychange", syncVisibility);
+    }
 
+    function onMouseMove(e) {
+      if (!isHeroVisible) return;
+      targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+      targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+      wakeLoop();
+    }
+
+    function onMouseLeave() {
+      targetX = 0;
+      targetY = 0;
+      wakeLoop();
+    }
+
+    function onResize() {
+      cachedHeaderHeight = header.offsetHeight || window.innerHeight;
       syncVisibility();
+    }
 
-      cleanupCurrent = function () {
-        destroyed = true;
-        stopLoop();
-        window.removeEventListener("mousemove", onMouseMove);
-        window.removeEventListener("mouseleave", onMouseLeave);
-        window.removeEventListener("scroll", syncVisibility);
-        window.removeEventListener("resize", onResize);
-        document.removeEventListener("visibilitychange", syncVisibility);
-        if (stage.parentNode) stage.parentNode.removeChild(stage);
-        header.classList.remove("hk-parallax-active");
-      };
-    });
+    function stepPointer() {
+      rafId = null;
+      if (destroyed || !isHeroVisible || document.hidden) return;
+
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+
+      var dx = Math.abs(targetX - curX);
+      var dy = Math.abs(targetY - curY);
+
+      layerClouds.style.transform = "translate3d(" + (curX * 18).toFixed(1) + "px," + (curY * 9).toFixed(1) + "px,0)";
+      layerFarMt.style.transform = "translate3d(" + (curX * 13).toFixed(1) + "px," + (curY * 6).toFixed(1) + "px,0)";
+      layerCliff.style.transform = "translate3d(" + (curX * 8).toFixed(1) + "px," + (curY * 4).toFixed(1) + "px,0)";
+      layerRidge.style.transform = "translate3d(" + (-curX * 2.0).toFixed(1) + "px," + (-curY * 1.1).toFixed(1) + "px,0)";
+      layerBoyShadow.style.transform = "translate3d(" + (-curX * 3.2).toFixed(1) + "px," + (-curY * 1.6).toFixed(1) + "px,0)";
+      layerBoy.style.transform = "translate3d(" + (-curX * 4.6).toFixed(1) + "px," + (-curY * 2.2).toFixed(1) + "px,0)";
+
+      var nearTf = "translate3d(" + (-curX * 22).toFixed(1) + "px," + (-curY * 12).toFixed(1) + "px,0)";
+      layerNearTop.style.transform = nearTf;
+      layerNearBot.style.transform = nearTf;
+
+      // Auto-sleep immediately once pointer motion settles (0% idle CPU/main-thread cost!)
+      if (dx > 0.002 || dy > 0.002) {
+        rafId = requestAnimationFrame(stepPointer);
+      }
+    }
+
+    if (isFinePointer && !reducedMotion) {
+      window.addEventListener("mousemove", onMouseMove, { passive: true });
+      window.addEventListener("mouseleave", onMouseLeave);
+    }
+    window.addEventListener("scroll", syncVisibility, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    document.addEventListener("visibilitychange", syncVisibility);
+
+    syncVisibility();
+
+    cleanupCurrent = function () {
+      destroyed = true;
+      stopLoop();
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseleave", onMouseLeave);
+      window.removeEventListener("scroll", syncVisibility);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      if (stage.parentNode) stage.parentNode.removeChild(stage);
+      header.classList.remove("hk-parallax-active");
+    };
   }
 
   if (document.readyState === "loading") {

@@ -31,7 +31,7 @@ avatar:
   effect: false
 
 disable_top_img: false
-index_img: /img/banner.webp
+index_img: /img/parallax/fast_sky.webp
 default_top_img: /img/banner.webp
 archive_img: /img/banner.webp
 tag_img: /img/banner.webp
@@ -193,6 +193,7 @@ inject:
     - <link rel="preconnect" href="https://fonts.googleapis.com">
     - <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     - <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    - <link rel="preload" as="image" href="/img/parallax/fast_sky.webp">
     - <link rel="stylesheet" href="/css/custom.css">
     - <link rel="stylesheet" href="/css/parallax-hero.css">
   bottom:
