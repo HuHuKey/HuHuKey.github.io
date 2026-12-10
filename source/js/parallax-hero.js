@@ -1,7 +1,8 @@
-/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Parallax Hero Engine
- * - Starts at Tier 3 (Cinema) and requires 2 consecutive <40 FPS windows AFTER full page load before degrading
- * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & wheel-locked dolly zoom
- * - Uses independent CSS `translate` & `scale` so pointer + 1:1 scroll-bound 3D push-in compose cleanly with CSS `@keyframes`
+/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero Engine
+ * - Sticky 185vh scroll-track: hero stays pinned at 100vh while wheel drives 3D push-in zoom (0..85vh),
+ *   then naturally unpins to reveal blog articles once zoomed all the way in!
+ * - Floor tier is Tier 1 (never kills motion to static!), keeping cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
+ * - Uses independent CSS `translate` & `scale` so pointer + wheel dolly zoom compose cleanly with CSS `@keyframes`
  */
 (function () {
   "use strict";
@@ -81,6 +82,12 @@
     var isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
     header.classList.add("hk-parallax-active");
+    if (!reducedMotion) {
+      header.classList.add("hk-parallax-sticky-enabled");
+    }
+
+    var stickyWrap = document.createElement("div");
+    stickyWrap.className = "hk-parallax-sticky";
 
     var currentTier = getInitialTier();
     var stage = document.createElement("div");
@@ -102,9 +109,16 @@
       "</div>"
     ].join("");
 
-    header.insertBefore(stage, header.firstChild);
+    stickyWrap.appendChild(stage);
 
-    var stageFrame = stage.querySelector("#hk-stage-frame");
+    // Move Butterfly's title & scroll-down arrow inside the sticky 100vh viewport so they stay framed during push-in
+    var siteInfo = header.querySelector("#site-info");
+    var scrollDown = header.querySelector("#scroll-down");
+    if (siteInfo) stickyWrap.appendChild(siteInfo);
+    if (scrollDown) stickyWrap.appendChild(scrollDown);
+
+    header.appendChild(stickyWrap);
+
     var layerSky = stage.querySelector("#hk-layer-sky");
     var layerClouds = stage.querySelector("#hk-layer-clouds");
     var layerFarMt = stage.querySelector("#hk-layer-farmt");
@@ -114,14 +128,14 @@
     var layerBoy = stage.querySelector("#hk-layer-boy");
     var layerNearTop = stage.querySelector("#hk-layer-near-top");
     var layerNearBot = stage.querySelector("#hk-layer-near-bot");
-    var siteInfo = header.querySelector("#site-info");
 
     var targetX = 0;
     var targetY = 0;
     var curX = 0;
     var curY = 0;
-    var cachedHeaderHeight = header.offsetHeight || window.innerHeight;
-    var currentScrollY = Math.max(0, Math.min(window.scrollY || 0, cachedHeaderHeight));
+    var cachedHeaderHeight = header.offsetHeight || Math.round(window.innerHeight * 1.85);
+    var cachedRunway = Math.max(1, cachedHeaderHeight - window.innerHeight);
+    var currentScrollY = Math.max(0, Math.min(window.scrollY || 0, cachedRunway));
     var scrollDirty = false;
     var isHeroVisible = true;
     var motionRafId = null;
@@ -228,34 +242,30 @@
     }
 
     function renderLayers() {
-      var sy = currentScrollY;
-      var p = sy / Math.max(1, cachedHeaderHeight);
+      var p = currentScrollY / cachedRunway;
 
-      // Gentle pinned-window counter-scroll so the 3D push-in stays right in front of the user
-      if (stageFrame) {
-        stageFrame.style.translate = "0px " + (sy * 0.42).toFixed(1) + "px";
-      }
-
-      // 1:1 Wheel-bound 3D Camera Push-In (Dolly Zoom) + smooth pointer stereo depth
-      setLayer(layerSky, 0, -p * 14, 1 + p * 0.06);
-      setLayer(layerClouds, curX * 20, curY * 10 - p * 32, 1 + p * 0.10);
-      setLayer(layerFarMt, curX * 14, curY * 7 - p * 22, 1 + p * 0.12);
-      setLayer(layerBoy, -curX * 5.0, -curY * 2.5 + p * 28, 1 + p * 0.105);
-      setLayer(layerNearTop, -curX * 24, -curY * 13 - p * 28, 1 + p * 0.24);
-      setLayer(layerNearBot, -curX * 24, -curY * 13 + p * 130, 1 + p * 0.24);
+      // 1:1 Wheel-bound 3D Camera Push-In (Dolly Zoom) while hero is pinned at 100vh
+      setLayer(layerSky, 0, -p * 14, 1 + p * 0.07);
+      setLayer(layerClouds, curX * 20, curY * 10 - p * 34, 1 + p * 0.12);
+      setLayer(layerFarMt, curX * 14, curY * 7 - p * 24, 1 + p * 0.14);
+      setLayer(layerBoy, -curX * 5.0, -curY * 2.5 + p * 30, 1 + p * 0.115);
+      setLayer(layerNearTop, -curX * 24, -curY * 13 - p * 32, 1 + p * 0.26);
+      setLayer(layerNearBot, -curX * 24, -curY * 13 + p * 145, 1 + p * 0.26);
 
       if (currentTier >= 2) {
-        setLayer(layerCliff, curX * 9, curY * 4.5 - p * 16, 1 + p * 0.14);
-        setLayer(layerRidge, -curX * 2.2, -curY * 1.2 + p * 20, 1 + p * 0.07);
-        setLayer(layerBoyShadow, -curX * 3.5, -curY * 1.8 + p * 24, 1 + p * 0.085);
+        setLayer(layerCliff, curX * 9, curY * 4.5 - p * 18, 1 + p * 0.16);
+        setLayer(layerRidge, -curX * 2.2, -curY * 1.2 + p * 22, 1 + p * 0.08);
+        setLayer(layerBoyShadow, -curX * 3.5, -curY * 1.8 + p * 26, 1 + p * 0.095);
       } else {
-        setLayer(layerCliff, 0, -p * 16, 1 + p * 0.14);
-        setLayer(layerRidge, 0, p * 20, 1 + p * 0.07);
-        setLayer(layerBoyShadow, 0, p * 24, 1 + p * 0.085);
+        setLayer(layerCliff, 0, -p * 18, 1 + p * 0.16);
+        setLayer(layerRidge, 0, p * 22, 1 + p * 0.08);
+        setLayer(layerBoyShadow, 0, p * 26, 1 + p * 0.095);
       }
 
       if (siteInfo) {
-        setLayer(siteInfo, curX * 6, curY * 3 - p * 95, 1 + p * 0.05);
+        setLayer(siteInfo, curX * 6, curY * 3 - p * 110, 1 + p * 0.06);
+        var fade = p > 0.55 ? Math.max(0.12, 1 - ((p - 0.55) / 0.45) * 0.88) : 1;
+        siteInfo.style.opacity = fade.toFixed(3);
       }
     }
 
@@ -273,7 +283,7 @@
         }
       }
       if (shouldRun && !reducedMotion) {
-        var nextScroll = Math.max(0, Math.min(scrollY, cachedHeaderHeight));
+        var nextScroll = Math.max(0, Math.min(scrollY, cachedRunway));
         if (Math.abs(nextScroll - currentScrollY) > 0.25) {
           currentScrollY = nextScroll;
           scrollDirty = true;
@@ -296,7 +306,8 @@
     }
 
     function onResize() {
-      cachedHeaderHeight = header.offsetHeight || window.innerHeight;
+      cachedHeaderHeight = header.offsetHeight || Math.round(window.innerHeight * 1.85);
+      cachedRunway = Math.max(1, cachedHeaderHeight - window.innerHeight);
       syncVisibility();
     }
 
@@ -365,9 +376,14 @@
       if (siteInfo) {
         siteInfo.style.translate = "";
         siteInfo.style.scale = "";
+        siteInfo.style.opacity = "";
+        header.appendChild(siteInfo);
       }
-      if (stage.parentNode) stage.parentNode.removeChild(stage);
-      header.classList.remove("hk-parallax-active");
+      if (scrollDown) {
+        header.appendChild(scrollDown);
+      }
+      if (stickyWrap.parentNode) stickyWrap.parentNode.removeChild(stickyWrap);
+      header.classList.remove("hk-parallax-active", "hk-parallax-sticky-enabled");
     };
   }
 

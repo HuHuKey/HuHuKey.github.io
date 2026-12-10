@@ -1,8 +1,8 @@
-/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Parallax Hero
- * - Tier 3 (Cinema): Full 7 layers + boy glow/shadow + vignette + 10 3D leaves + cloud drift + idle sway + full pointer parallax
- * - Tier 2 (High):   Drops vignette + 6 lightweight 2D leaves + cloud drift + idle sway + full pointer parallax
- * - Tier 1 (Lite):   Floor tier (never goes static!) — keeps cloud drift + 30Hz core pointer parallax
- * - Uses CSS `transform` for GPU compositor idle motion and independent `translate` for pointer parallax (zero conflict)
+/* HuHuKey Adaptive-FPS 3-Tier 7-Layer Sticky Pinned Parallax Hero
+ * - Sticky 185vh scroll-track: pins hero at 100vh during 0..85vh wheel push-in zoom, then smoothly scrolls into articles
+ * - Tier 3 (Cinema): Full 7 layers + boy glow/shadow + vignette + 10 3D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
+ * - Tier 2 (High):   Drops vignette + 6 lightweight 2D leaves + cloud drift + idle sway + full pointer & wheel dolly zoom
+ * - Tier 1 (Lite):   Floor tier (never goes static!) — keeps cloud drift + 30Hz pointer & 1:1 wheel dolly zoom
  */
 #page-header.full_page {
   background-color: #1B4B8A !important;
@@ -10,13 +10,27 @@
 
 #page-header.full_page.hk-parallax-active {
   position: relative;
-  overflow: hidden;
+  overflow: visible !important;
   background-image: none !important;
+}
+
+#page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled {
+  height: 185vh !important;
 }
 
 #page-header.full_page.hk-parallax-active::before {
   background-color: transparent !important;
   opacity: 0 !important;
+}
+
+/* Sticky 100vh viewport frame: keeps hero pinned while wheel drives 3D push-in zoom */
+.hk-parallax-sticky {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 1;
 }
 
 .hk-parallax-stage {
@@ -86,7 +100,7 @@
   display: block;
 }
 
-/* Pure CSS compositor idle motion (independent of JS `translate` pointer parallax!) */
+/* Pure CSS compositor idle motion (independent of JS `translate` & `scale`!) */
 .hk-idle-clouds {
   animation: hkCloudDrift 32s ease-in-out infinite alternate;
 }
@@ -155,7 +169,7 @@
   100% { transform: translate3d(112vw, 62vh, 0) rotate(370deg); }
 }
 
-/* Tier 1 (Lite floor): No leaves, keeps cloud drift & 30Hz core pointer parallax */
+/* Tier 1 (Lite floor): No leaves, keeps cloud drift & 30Hz pointer + 1:1 wheel dolly zoom */
 .hk-tier-1 .hk-leaf {
   display: none !important;
 }
@@ -226,6 +240,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #page-header.full_page.hk-parallax-active.hk-parallax-sticky-enabled { height: 100vh !important; }
   .hk-leaf, .hk-dof-vignette { display: none !important; }
   .hk-idle-clouds, .hk-idle-far, .hk-idle-near { animation: none !important; }
 }
