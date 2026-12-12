@@ -25,7 +25,7 @@ social:
   fab fa-github: https://github.com/HuHuKey || GitHub || '#82a6d8'
   fas fa-envelope: mailto:1115152676@qq.com || Email || '#e2b86b'
 
-favicon: /img/favicon.svg
+favicon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAMAAAApWqozAAAAflBMVEUAAAAaOjFoqTQrZzYsXzZRMiQzIhlknDgwZFOWXjAlKyMjTDXF1UthXDG90UfPk09DcVpqrEmLsD2tqFU+gDZEPkGZwzoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgdVPeAAAAIHRSTlMA/////////////////////////////wAAAAAAAAAAAJ+zoUgAAAI8SURBVHjavVXblpswEGPuZsBAstv+/6dWwzY9STYX+rImF06QNZI8dobhZ8c0/QeU+Qh8wrUs87ywCL3DLjNPvMSyMNAo8YKfeZ6ZGzOH1sA9vQCDEbSAERE+o7WnIli1AQxmJegIbe0p9SSqKSgugEK2Ej0E6zzPAaxK7wlaGEUZJNLou8tTIK4oLuppFUXgzSU9Qu4EnDhmUFWBUkEpKQ5iEumqd8wLmJh0j05rQdLJPUl4V043MYiYKEE35ADNlGZFi0QQ4W2Ak9ZTDdCDGlOFRsglqQuJ3GYy4Qnz6VSsWhkk5oCfyLPRLVSBKHkn2QfACDq4Ne1ZFW5DrgcMP+Jly3PiKGqJ0qL4fbpCR/ye4xNl3eDMS/nMsVeBySClf1nwp0q1WlRmZM5fJhMhQrBEL6OXXkNHVttUwA35GtZEMoqUClw6Lron3JXBXTK1hBIIN1xZ64Fa12AdaMeWNW9Ad9g0S8pM3x1fN181QQ2zPo4gNcPXtkGSVRrDcJ2eQtU+AzR9dOs2mg81qbAPdu6uAztj87FjQunwtkFxPthaAtnWtm0YoGU1T8+hbUPJfbQPLwwOrLnloQPJ1xX+fh07vcaxqOHwGHhFGEfBBvBBZmQMIa7be2gg3wBc0R/yDtvP4/lcYFd9LQSRwdoYeAMN3YYJT47GWgovd1jrWsRqVNPHvsbo/Wv1tGhRRfcbv8dH4JQKIGwFVEMi0X2uf0f/bs6AKvb4+IhAHtho5hEv4gi84gx0/OR/6R8uOBUCe7vWNQAAAABJRU5ErkJggg=="
 avatar:
   img: /img/avatar.jpg
   effect: false
@@ -194,7 +194,8 @@ inject:
     - <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     - <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
     - <link rel="preload" as="image" href="/img/parallax/fast_sky.webp">
-    - <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+    - <link rel="icon" type="image/svg+xml" href="/img/favicon.svg?v=2">
+    - <link rel="icon" type="image/png" sizes="44x44" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAMAAAApWqozAAAAflBMVEUAAAAaOjFoqTQrZzYsXzZRMiQzIhlknDgwZFOWXjAlKyMjTDXF1UthXDG90UfPk09DcVpqrEmLsD2tqFU+gDZEPkGZwzoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgdVPeAAAAIHRSTlMA/////////////////////////////wAAAAAAAAAAAJ+zoUgAAAI8SURBVHjavVXblpswEGPuZsBAstv+/6dWwzY9STYX+rImF06QNZI8dobhZ8c0/QeU+Qh8wrUs87ywCL3DLjNPvMSyMNAo8YKfeZ6ZGzOH1sA9vQCDEbSAERE+o7WnIli1AQxmJegIbe0p9SSqKSgugEK2Ej0E6zzPAaxK7wlaGEUZJNLou8tTIK4oLuppFUXgzSU9Qu4EnDhmUFWBUkEpKQ5iEumqd8wLmJh0j05rQdLJPUl4V043MYiYKEE35ADNlGZFi0QQ4W2Ak9ZTDdCDGlOFRsglqQuJ3GYy4Qnz6VSsWhkk5oCfyLPRLVSBKHkn2QfACDq4Ne1ZFW5DrgcMP+Jly3PiKGqJ0qL4fbpCR/ye4xNl3eDMS/nMsVeBySClf1nwp0q1WlRmZM5fJhMhQrBEL6OXXkNHVttUwA35GtZEMoqUClw6Lron3JXBXTK1hBIIN1xZ64Fa12AdaMeWNW9Ad9g0S8pM3x1fN181QQ2zPo4gNcPXtkGSVRrDcJ2eQtU+AzR9dOs2mg81qbAPdu6uAztj87FjQunwtkFxPthaAtnWtm0YoGU1T8+hbUPJfbQPLwwOrLnloQPJ1xX+fh07vcaxqOHwGHhFGEfBBvBBZmQMIa7be2gg3wBc0R/yDtvP4/lcYFd9LQSRwdoYeAMN3YYJT47GWgovd1jrWsRqVNPHvsbo/Wv1tGhRRfcbv8dH4JQKIGwFVEMi0X2uf0f/bs6AKvb4+IhAHtho5hEv4gi84gx0/OR/6R8uOBUCe7vWNQAAAABJRU5ErkJggg==">
     - <link rel="stylesheet" href="/css/custom.css">
     - <link rel="stylesheet" href="/css/parallax-hero.css">
   bottom:
